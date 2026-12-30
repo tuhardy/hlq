@@ -97,6 +97,9 @@
     .coord-y{left:7px;top:31px;width:22px;height:calc(var(--cell) * 10);grid-template-rows:repeat(10,var(--cell));align-items:center;text-align:center}
     .ship-layer{pointer-events:none;z-index:4;overflow:visible}
     .placed-ship{position:absolute;filter:drop-shadow(0 3px 2px rgba(10,74,88,.24));transform-origin:0 0}
+    .placed-ship.interactive{pointer-events:auto;cursor:grab;touch-action:none}
+    .placed-ship.interactive:active{cursor:grabbing}
+    .placed-ship.interactive:focus-visible{outline:3px solid #fff4b0;outline-offset:2px;border-radius:8px}
     .placed-ship.preview{opacity:.85;filter:drop-shadow(0 0 3px #fff0a0)}
     .placed-ship svg{width:100%;height:100%;overflow:visible}
     .placement-message{height:44px;margin:5px auto 0;width:calc(var(--cell) * 10 + 36px);display:flex;align-items:center;gap:8px}
@@ -105,7 +108,11 @@
     .confirm-place svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.3}
     .confirm-place:disabled{background:#d8ebe2;border-color:transparent;color:#365b51;box-shadow:none}
     .fleet-dock{position:relative;width:100%;height:88px;margin:4px 0 0;padding:10px 7px 7px;border:1px solid rgba(255,221,147,.45);border-radius:16px;background:repeating-linear-gradient(90deg,#d5964b 0 46px,#e4aa5e 46px 49px,#b8733a 49px 51px);box-shadow:inset 0 3px 0 #f5c87d,inset 0 -3px 0 rgba(101,54,26,.16),0 8px 15px rgba(19,66,85,.17);display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-    .fleet-pick{position:relative;min-width:0;min-height:60px;border-radius:11px;background:linear-gradient(180deg,rgba(255,244,195,.3),rgba(126,75,34,.08));border:2px solid rgba(255,232,172,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 1px;color:#303c2c;transition:transform .15s,background .15s,box-shadow .15s}
+    .fleet-pick{position:relative;min-width:0;min-height:60px;border-radius:11px;background:linear-gradient(180deg,rgba(255,244,195,.3),rgba(126,75,34,.08));border:2px solid rgba(255,232,172,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 1px;color:#303c2c;transition:transform .15s,background .15s,box-shadow .15s;touch-action:none;cursor:grab}
+    .fleet-pick:active{cursor:grabbing}
+    .drag-ghost{position:fixed;z-index:200;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 7px rgba(10,57,72,.35));transform-origin:0 0;will-change:left,top}
+    .drag-ghost svg{width:100%;height:100%;overflow:visible}
+    body.ship-dragging{user-select:none;cursor:grabbing}
     .fleet-pick.selected{background:linear-gradient(180deg,#fffbe0,#ffedac);border-color:#fff7cf;transform:translateY(-3px);box-shadow:inset 0 2px 0 #fff,0 5px 10px rgba(88,58,25,.2)}
     .fleet-pick.placed:after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#397c60;border:2px solid #efffce;box-shadow:0 1px 2px rgba(25,67,53,.25)}
     .fleet-pick svg{width:60px;height:27px;transform:scaleY(1.16);filter:drop-shadow(0 2px 1px rgba(26,70,68,.24))}
@@ -291,10 +298,10 @@
 
     <section class="screen placement-screen" id="placement" data-screen="placement" aria-label="布船">
       <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><div class="brand-mini">P1 布船</div><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
-      <div class="screen-heading"><div><h1 tabindex="-1">摆好舰队，准备出海</h1><p>先选船，再点海域预览位置</p></div><span class="round-badge" id="placed-count">0 / 5</span></div>
+      <div class="screen-heading"><div><h1 tabindex="-1">摆好舰队，准备出海</h1><p>拖船入海，或点选格子预览位置</p></div><span class="round-badge" id="placed-count">0 / 5</span></div>
       <div class="board-frame" aria-label="P1 布船棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="placement-grid"></div><div class="ship-layer" id="placement-ships"></div></div></div>
-      <div class="placement-message"><div class="placement-copy" id="placement-copy" aria-live="polite">选中航空母舰，点击一个格子</div><button class="confirm-place" id="confirm-place" disabled><svg><use href="#i-check"/></svg>确认位置</button></div>
-      <div class="fleet-dock" id="fleet-dock" aria-label="舰队船坞"></div>
+      <div class="placement-message"><div class="placement-copy" id="placement-copy" aria-live="polite">拖动舰船到海域，或点击格子预览</div><button class="confirm-place" id="confirm-place" disabled><svg><use href="#i-check"/></svg>确认位置</button></div>
+      <div class="fleet-dock" id="fleet-dock" aria-label="舰队船坞，可拖船到棋盘"></div>
       <div class="tool-row"><button class="secondary-button" id="rotate-button"><svg><use href="#i-rotate"/></svg>旋转</button><button class="secondary-button" id="random-button"><svg><use href="#i-random"/></svg>随机布船</button><button class="secondary-button" id="reset-button"><svg><use href="#i-reset"/></svg>清空</button></div>
       <button class="primary-button placement-ready" id="ready-button" disabled>还差 5 艘船</button>
     </section>
@@ -323,7 +330,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sheet-backdrop" id="help-backdrop" hidden>
-    <section class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="sheet-handle"></div><div class="sheet-title-row"><h2 id="help-title">船长手册</h2><button class="icon-button" id="help-close" aria-label="关闭玩法"><svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><ul class="help-list"><li><span class="help-icon"><svg><use href="#i-flag"/></svg></span><span><strong>布置五艘舰船</strong><br>选船后点击格子只会预览，确认位置才会真正放入棋盘。</span></li><li><span class="help-icon"><svg><use href="#i-crosshair"/></svg></span><span><strong>瞄准，再攻击</strong><br>在对方海域移动救生圈。命中后继续，未命中则交换回合。</span></li><li><span class="help-icon"><svg><use href="#i-lock"/></svg></span><span><strong>放心交接手机</strong><br>换人时港湾大门会完全盖住棋盘，保护双方布局。</span></li></ul><div class="help-demo-links"><button class="secondary-button" id="help-placement">体验布船</button><button class="secondary-button" id="help-battle">战斗演示</button></div></section>
+    <section class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="sheet-handle"></div><div class="sheet-title-row"><h2 id="help-title">船长手册</h2><button class="icon-button" id="help-close" aria-label="关闭玩法"><svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><ul class="help-list"><li><span class="help-icon"><svg><use href="#i-flag"/></svg></span><span><strong>布置五艘舰船</strong><br>把舰船拖入海域即可放置，已放舰船可直接拖动调整；也可点选格子预览，确认后放入棋盘。</span></li><li><span class="help-icon"><svg><use href="#i-crosshair"/></svg></span><span><strong>瞄准，再攻击</strong><br>在对方海域移动救生圈。命中后继续，未命中则交换回合。</span></li><li><span class="help-icon"><svg><use href="#i-lock"/></svg></span><span><strong>放心交接手机</strong><br>换人时港湾大门会完全盖住棋盘，保护双方布局。</span></li></ul><div class="help-demo-links"><button class="secondary-button" id="help-placement">体验布船</button><button class="secondary-button" id="help-battle">战斗演示</button></div></section>
   </div>
 
   <script>
@@ -428,7 +435,11 @@
       let fleet = [];
       let selectedShip = 0;
       let pending = null;
+      let dragState = null;
+      let dragRenderFrame = 0;
+      let suppressDragClick = false;
       function resetPlacement() {
+        abortDrag();
         fleet = fleetTemplate.map(ship => ({ ...ship, placed: false, cells: [], rot: 'h' }));
         selectedShip = 0; pending = null;
         renderPlacement();
@@ -444,10 +455,16 @@
         const grid = $(`#${screen}-grid`);
         return { size: grid.clientWidth / 10 };
       }
-      function addShipElement(layer, ship, c, r, rot, preview = false) {
+      function addShipElement(layer, ship, c, r, rot, preview = false, shipIndex = null) {
         const size = layer.clientWidth / 10;
         const el = document.createElement('div');
-        el.className = `placed-ship${preview ? ' preview' : ''}`;
+        el.className = `placed-ship${preview ? ' preview' : ''}${shipIndex === null ? '' : ' interactive'}`;
+        if (shipIndex !== null) {
+          el.dataset.ship = shipIndex;
+          el.setAttribute('role', 'button');
+          el.setAttribute('tabindex', '0');
+          el.setAttribute('aria-label', `${ship.name}，拖动调整位置，或按回车选中`);
+        }
         el.style.width = `${ship.len * size}px`;
         el.style.height = `${size}px`;
         el.style.left = `${(c + (rot === 'v' ? 1 : 0)) * size}px`;
@@ -456,14 +473,122 @@
         el.innerHTML = shipSvg(ship.type, ship.len, ship.name);
         layer.appendChild(el);
       }
+      function abortDrag() {
+        if (!dragState) return;
+        const screen = $('#placement');
+        if (screen.hasPointerCapture?.(dragState.pointerId)) screen.releasePointerCapture(dragState.pointerId);
+        dragState = null;
+        pending = null;
+        $('.drag-ghost')?.remove();
+        document.body.classList.remove('ship-dragging');
+        if (dragRenderFrame) cancelAnimationFrame(dragRenderFrame);
+        dragRenderFrame = 0;
+      }
+      function beginShipDrag(event, index, source, sourceElement) {
+        if (dragState || event.button !== 0 || !event.isPrimary || !fleet[index]) return;
+        const ship = fleet[index];
+        let offsetX = ship.rot === 'h' ? ship.len / 2 : .5;
+        let offsetY = ship.rot === 'v' ? ship.len / 2 : .5;
+        if (source === 'board') {
+          const size = $('#placement-grid').clientWidth / 10;
+          const rect = sourceElement.getBoundingClientRect();
+          offsetX = (event.clientX - rect.left) / size;
+          offsetY = (event.clientY - rect.top) / size;
+        }
+        selectedShip = index;
+        dragState = {
+          pointerId: event.pointerId, index, source, offsetX, offsetY,
+          startX: event.clientX, startY: event.clientY,
+          wasPlaced: ship.placed, moved: false, ghost: null
+        };
+        try { $('#placement').setPointerCapture(event.pointerId); } catch (_) { /* Pointer capture is an enhancement. */ }
+      }
+      function queuePlacementRender() {
+        if (dragRenderFrame) return;
+        dragRenderFrame = requestAnimationFrame(() => {
+          dragRenderFrame = 0;
+          renderPlacement();
+        });
+      }
+      function updateShipDrag(event) {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const drag = dragState;
+        if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
+        event.preventDefault();
+        const ship = fleet[drag.index];
+        if (!ship) { abortDrag(); return; }
+        if (!drag.moved) {
+          drag.moved = true;
+          pending = null;
+          drag.ghost = document.createElement('div');
+          drag.ghost.className = 'drag-ghost';
+          drag.ghost.innerHTML = shipSvg(ship.type, ship.len, ship.name);
+          document.body.appendChild(drag.ghost);
+          document.body.classList.add('ship-dragging');
+          playTone();
+        }
+        const gridRect = $('#placement-grid').getBoundingClientRect();
+        const size = gridRect.width / 10;
+        const visualLeft = event.clientX - drag.offsetX * size;
+        const visualTop = event.clientY - drag.offsetY * size;
+        const c = Math.round((visualLeft - gridRect.left) / size);
+        const r = Math.round((visualTop - gridRect.top) / size);
+        const cells = cellsFor(ship, c, r);
+        pending = { c, r, cells, valid: validCells(ship, cells) };
+        drag.ghost.style.width = `${ship.len * size}px`;
+        drag.ghost.style.height = `${size}px`;
+        drag.ghost.style.left = `${visualLeft + (ship.rot === 'v' ? size : 0)}px`;
+        drag.ghost.style.top = `${visualTop}px`;
+        drag.ghost.style.transform = ship.rot === 'v' ? 'rotate(90deg)' : 'none';
+        queuePlacementRender();
+      }
+      function finishShipDrag(event, cancelled = false) {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const drag = dragState;
+        const droppedCells = !cancelled && drag.moved && pending?.valid ? pending.cells.map(cell => ({ ...cell })) : null;
+        if (drag.moved) event.preventDefault();
+        abortDrag();
+        if (!drag.moved) return;
+        suppressDragClick = true;
+        setTimeout(() => { suppressDragClick = false; }, 120);
+        if (droppedCells) {
+          const ship = fleet[drag.index];
+          ship.cells = droppedCells;
+          ship.placed = true;
+          const next = fleet.findIndex(item => !item.placed);
+          selectedShip = !drag.wasPlaced && next >= 0 ? next : drag.index;
+          playTone();
+          toast(`${ship.name}已就位，可随时拖动调整`);
+        } else if (!cancelled) {
+          selectedShip = drag.index;
+          toast(drag.wasPlaced ? '这里会越界或重叠，舰船已回到原位置' : '这里会越界或重叠，请换一个位置');
+        }
+        renderPlacement();
+      }
+      document.addEventListener('pointermove', updateShipDrag, { passive: false });
+      document.addEventListener('pointerup', event => finishShipDrag(event));
+      document.addEventListener('pointercancel', event => finishShipDrag(event, true));
+      document.addEventListener('click', event => {
+        if (!suppressDragClick) return;
+        suppressDragClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+
       function renderPlacement() {
         if (!fleet.length) return;
         const current = fleet[selectedShip];
         $('#placed-count').textContent = `${fleet.filter(ship => ship.placed).length} / 5`;
-        $('#fleet-dock').innerHTML = fleet.map((ship, index) => `<button class="fleet-pick${index === selectedShip ? ' selected' : ''}${ship.placed ? ' placed' : ''}" data-ship="${index}" aria-pressed="${index === selectedShip}" aria-label="选择${ship.name}，长度${ship.len}${ship.placed ? '，已放置' : ''}">${shipSvg(ship.type, ship.len)}<span>${ship.short} · ${ship.len}</span></button>`).join('');
+        $('#fleet-dock').innerHTML = fleet.map((ship, index) => `<button class="fleet-pick${index === selectedShip ? ' selected' : ''}${ship.placed ? ' placed' : ''}" data-ship="${index}" aria-pressed="${index === selectedShip}" aria-label="选择${ship.name}，长度${ship.len}${ship.placed ? '，已放置' : ''}，可拖拽部署或调整">${shipSvg(ship.type, ship.len)}<span>${ship.short} · ${ship.len}</span></button>`).join('');
         $$('.cell', $('#placement-grid')).forEach(cell => cell.classList.remove('preview-valid', 'preview-invalid'));
         const layer = $('#placement-ships'); layer.innerHTML = '';
-        fleet.filter(ship => ship.placed).forEach(ship => addShipElement(layer, ship, ship.cells[0].c, ship.cells[0].r, ship.rot));
+        fleet.forEach((ship, index) => {
+          const isDragSource = dragState?.moved && dragState.index === index;
+          if (ship.placed && !isDragSource) {
+            const placedRot = ship.cells.length > 1 && ship.cells[0].c === ship.cells[1].c ? 'v' : 'h';
+            addShipElement(layer, ship, ship.cells[0].c, ship.cells[0].r, placedRot, false, index);
+          }
+        });
         if (pending) {
           pending.cells.forEach(cell => {
             if (cell.c >= 0 && cell.c < 10 && cell.r >= 0 && cell.r < 10) $(`.cell[data-r="${cell.r}"][data-c="${cell.c}"]`, $('#placement-grid'))?.classList.add(pending.valid ? 'preview-valid' : 'preview-invalid');
@@ -474,7 +599,7 @@
         const copy = $('#placement-copy');
         if (pending && !pending.valid) copy.textContent = '这里会越界或重叠，请换一个位置';
         else if (pending) copy.textContent = `${current.name}预览中，确认后才会放入`;
-        else copy.textContent = `${current.name} · ${current.rot === 'h' ? '横向' : '纵向'} · 点击格子预览`;
+        else copy.textContent = `${current.name} · ${current.rot === 'h' ? '横向' : '纵向'} · 拖入海域或点击格子`;
         const remaining = fleet.filter(ship => !ship.placed).length;
         const ready = $('#ready-button'); ready.disabled = remaining > 0;
         ready.textContent = remaining ? `还差 ${remaining} 艘船` : '完成布船，交给 P2';
@@ -606,12 +731,39 @@
         battle.selected = { c, r }; playTone(); renderBattle();
       });
 
+      $('#fleet-dock').addEventListener('pointerdown', event => {
+        const button = event.target.closest('[data-ship]'); if (!button) return;
+        beginShipDrag(event, Number(button.dataset.ship), 'dock', button);
+      });
+      $('#placement-ships').addEventListener('pointerdown', event => {
+        const ship = event.target.closest('[data-ship]'); if (!ship) return;
+        beginShipDrag(event, Number(ship.dataset.ship), 'board', ship);
+      });
+      $('#placement-ships').addEventListener('click', event => {
+        const ship = event.target.closest('[data-ship]'); if (!ship) return;
+        selectedShip = Number(ship.dataset.ship); pending = null; playTone(); renderPlacement();
+      });
+      $('#placement-ships').addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const ship = event.target.closest('[data-ship]'); if (!ship) return;
+        event.preventDefault();
+        selectedShip = Number(ship.dataset.ship); pending = null; playTone(); renderPlacement();
+      });
       $('#fleet-dock').addEventListener('click', event => {
         const button = event.target.closest('[data-ship]'); if (!button) return;
         selectedShip = Number(button.dataset.ship); pending = null; playTone(); renderPlacement();
       });
       $('#rotate-button').addEventListener('click', () => {
-        const ship = fleet[selectedShip]; ship.rot = ship.rot === 'h' ? 'v' : 'h';
+        const ship = fleet[selectedShip];
+        const nextRot = ship.rot === 'h' ? 'v' : 'h';
+        if (ship.placed && !pending) {
+          const anchor = ship.cells[0];
+          const cells = cellsFor(ship, anchor.c, anchor.r, nextRot);
+          if (!validCells(ship, cells)) { toast('旋转后会越界或重叠，请先调整位置'); return; }
+          ship.rot = nextRot; ship.cells = cells;
+          playTone(); renderPlacement(); toast(`${ship.name}已旋转`); return;
+        }
+        ship.rot = nextRot;
         if (pending) selectPending(pending.c, pending.r); else { playTone(); renderPlacement(); }
       });
       $('#random-button').addEventListener('click', randomPlacement);
@@ -635,6 +787,7 @@
         const name = location.hash.replace('#', '') || 'home';
         const valid = ['home','placement','battle','handoff','result'].includes(name) ? name : 'home';
         $$('.screen').forEach(screen => screen.classList.toggle('active', screen.dataset.screen === valid));
+        if (valid !== 'placement') abortDrag();
         closeHelp();
         if (valid === 'placement' && !fleet.length) resetPlacement();
         if (valid === 'battle' && !battle) resetBattle();
