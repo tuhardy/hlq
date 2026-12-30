@@ -297,9 +297,9 @@
     </section>
 
     <section class="screen placement-screen" id="placement" data-screen="placement" aria-label="布船">
-      <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><div class="brand-mini">P1 布船</div><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
+      <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><div class="brand-mini" id="placement-player">P1 布船</div><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
       <div class="screen-heading"><div><h1 tabindex="-1">摆好舰队，准备出海</h1><p>拖船入海，或点选格子预览位置</p></div><span class="round-badge" id="placed-count">0 / 5</span></div>
-      <div class="board-frame" aria-label="P1 布船棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="placement-grid"></div><div class="ship-layer" id="placement-ships"></div></div></div>
+      <div class="board-frame" id="placement-board" aria-label="P1 布船棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="placement-grid"></div><div class="ship-layer" id="placement-ships"></div></div></div>
       <div class="placement-message"><div class="placement-copy" id="placement-copy" aria-live="polite">拖动舰船到海域，或点击格子预览</div><button class="confirm-place" id="confirm-place" disabled><svg><use href="#i-check"/></svg>确认位置</button></div>
       <div class="fleet-dock" id="fleet-dock" aria-label="舰队船坞，可拖船到棋盘"></div>
       <div class="tool-row"><button class="secondary-button" id="rotate-button"><svg><use href="#i-rotate"/></svg>旋转</button><button class="secondary-button" id="random-button"><svg><use href="#i-random"/></svg>随机布船</button><button class="secondary-button" id="reset-button"><svg><use href="#i-reset"/></svg>清空</button></div>
@@ -307,24 +307,24 @@
     </section>
 
     <section class="screen battle-screen" id="battle" data-screen="battle" aria-label="战斗">
-      <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><span class="demo-chip">演示战报</span><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
-      <div class="turn-hud"><div class="player-token"><svg><use href="#i-captain"/></svg></div><div class="turn-copy"><strong>P1，轮到你了</strong><span id="turn-subtitle">点选一格对方海域</span></div><div class="turn-count">第 6 回合</div></div>
+      <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><span class="demo-chip" id="battle-mode-chip">演示战报</span><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
+      <div class="turn-hud"><div class="player-token"><svg><use href="#i-captain"/></svg></div><div class="turn-copy"><strong id="turn-player">P1，轮到你了</strong><span id="turn-subtitle">点选一格对方海域</span></div><div class="turn-count" id="turn-count">第 1 回合</div></div>
       <div class="sea-tabs" role="tablist" aria-label="海域切换"><button class="sea-tab active" id="enemy-tab" role="tab" aria-selected="true"><svg><use href="#i-crosshair"/></svg>对方海域</button><button class="sea-tab" id="own-tab" role="tab" aria-selected="false"><svg><use href="#i-eye"/></svg>己方海域</button></div>
       <div class="board-frame" aria-label="战斗棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="battle-grid"></div><div class="ship-layer" id="battle-ships"></div></div></div>
       <div class="battle-tip" id="battle-tip"><svg><use href="#i-crosshair"/></svg><span>救生圈是瞄准点，确认后再攻击</span></div>
       <div class="battle-fleet"><div class="fleet-status-title"><span id="fleet-owner">对方舰队</span><span id="fleet-summary">公开状态 · 不显示位置</span></div><div class="fleet-status-list" id="battle-fleet-list"></div></div>
-      <button class="primary-button fire-button" id="fire-button"><svg><use href="#i-crosshair"/></svg><span>攻击 F6</span></button><p class="battle-footnote">本页使用标注的演示数据，不会保存对局</p>
+      <button class="primary-button fire-button" id="fire-button"><svg><use href="#i-crosshair"/></svg><span>选择攻击位置</span></button><p class="battle-footnote" id="battle-footnote">演示模式 · 使用标注的演示数据</p>
     </section>
 
     <section class="screen handoff-screen" id="handoff" data-screen="handoff" aria-label="交接手机">
       <svg class="handoff-scene" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true"><path d="M0 270c70-24 113 8 174-3 78-14 128-1 216-9v586H0V270Z" fill="#44bab9"/><path d="M0 294c61-18 107 9 171-2 83-14 139 0 219-10" fill="none" stroke="#c9fff0" stroke-width="5" opacity=".55"/><g fill="none" stroke="#d7fff1" stroke-width="4" stroke-linecap="round" opacity=".45"><path d="M15 659q42-13 83 0m177 61q39-12 81 0M11 398q30-10 59 0m245-83q28-8 55 0"/></g><g fill="#f6ffff" opacity=".75"><path d="M23 82c6-17 29-18 37-5 15-9 33 1 31 14H21c-7-1-5-8 2-9Z"/><path d="M275 141c5-14 25-15 32-4 13-8 30 1 28 12h-61c-6-1-5-7 1-8Z"/></g></svg>
-      <div class="gate-wrap"><div class="gate-sign"><div class="gate-crest"><svg><use href="#i-captain"/></svg></div><h1>把手机交给 P2</h1><p>P1 的海域已经盖好。<br>下一位船长接手后再打开。</p><div class="privacy-seal"><svg><use href="#i-lock"/></svg>上一块棋盘已完全遮挡</div><button class="primary-button" id="handoff-confirm"><svg><use href="#i-eye"/></svg><span id="handoff-button-label">我是 P2，查看海域</span></button></div><div class="handoff-note">隐私交接演示 · 不会显示上一位玩家的布局</div></div>
+      <div class="gate-wrap"><div class="gate-sign"><div class="gate-crest"><svg><use href="#i-captain"/></svg></div><h1 id="handoff-title">把手机交给 P2</h1><p id="handoff-copy">P1 的舰队已经就位。<br>P2 接手后开始布船。</p><div class="privacy-seal"><svg><use href="#i-lock"/></svg><span id="handoff-seal">上一块棋盘已完全遮挡</span></div><button class="primary-button" id="handoff-confirm"><svg><use href="#i-eye"/></svg><span id="handoff-button-label">我是 P2，查看海域</span></button></div><div class="handoff-note" id="handoff-note">隐私交接 · 确认接手前不会显示棋盘</div></div>
     </section>
 
     <section class="screen result-screen" id="result" data-screen="result" aria-label="结算">
       <svg class="confetti" viewBox="0 0 390 500" aria-hidden="true"><g fill="#ffdc68"><rect x="35" y="88" width="7" height="17" rx="3" transform="rotate(-25 35 88)"/><rect x="327" y="128" width="7" height="17" rx="3" transform="rotate(31 327 128)"/><circle cx="66" cy="204" r="5"/><circle cx="309" cy="59" r="5"/></g><g fill="#efffdc"><path d="m92 56 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z"/><path d="m301 216 4 8 9 1-7 7 2 9-8-4-8 4 2-9-7-7 9-1Z"/><rect x="332" y="253" width="7" height="17" rx="3" transform="rotate(-22 332 253)"/></g><g fill="#5b9e9c"><circle cx="40" cy="288" r="5"/><rect x="124" y="103" width="7" height="17" rx="3" transform="rotate(26 124 103)"/><rect x="266" y="82" width="7" height="17" rx="3" transform="rotate(-26 266 82)"/></g></svg>
-      <header class="topbar"><div class="brand-mini"><span class="brand-mark"><svg><use href="#i-logo"/></svg></span><span>晴海舰队</span></div><span class="demo-chip">演示结算</span></header>
-      <div class="result-content"><div class="result-ribbon"><h1>漂亮的一战！</h1></div><p>P1 的舰队赢得了这片晴海</p><div class="result-fleet"><div class="support-ship one" id="result-support-one"></div><div class="support-ship two" id="result-support-two"></div><div class="hero-flagship" id="result-flagship"></div></div><div class="result-stat"><div><strong>27</strong>次攻击</div><div><strong>17</strong>次命中</div><div><strong>5</strong>艘击沉</div></div><div class="result-actions"><button class="primary-button" id="rematch-button"><svg><use href="#i-rotate"/></svg>再来一局</button><button class="quiet-button nav-home">回到港湾</button></div></div>
+      <header class="topbar"><div class="brand-mini"><span class="brand-mark"><svg><use href="#i-logo"/></svg></span><span>晴海舰队</span></div><span class="demo-chip" id="result-mode-chip">对局结算</span></header>
+      <div class="result-content"><div class="result-ribbon"><h1>漂亮的一战！</h1></div><p id="result-winner">P1 的舰队赢得了这片晴海</p><div class="result-fleet"><div class="support-ship one" id="result-support-one"></div><div class="support-ship two" id="result-support-two"></div><div class="hero-flagship" id="result-flagship"></div></div><div class="result-stat"><div><strong id="result-attacks">0</strong>次攻击</div><div><strong id="result-hits">0</strong>次命中</div><div><strong id="result-sunk">0</strong>艘击沉</div></div><div class="result-actions"><button class="primary-button" id="rematch-button"><svg><use href="#i-rotate"/></svg>再来一局</button><button class="quiet-button nav-home">回到港湾</button></div></div>
     </section>
   </main>
 
@@ -345,7 +345,10 @@
       let soundOn = true;
       let audioContext;
       let toastTimer;
-      let handoffNext = 'battle';
+      let handoffLocked = false;
+      let session = null;
+      let placementPlayer = 1;
+      let battlePlayer = 1;
       let lastFocus;
 
       function playTone(kind = 'tap') {
@@ -442,6 +445,8 @@
         abortDrag();
         fleet = fleetTemplate.map(ship => ({ ...ship, placed: false, cells: [], rot: 'h' }));
         selectedShip = 0; pending = null;
+        $('#placement-player').textContent = `P${placementPlayer} 布船`;
+        $('#placement-board').setAttribute('aria-label', `P${placementPlayer} 布船棋盘`);
         renderPlacement();
       }
       function cellsFor(ship, c, r, rot = ship.rot) {
@@ -602,7 +607,7 @@
         else copy.textContent = `${current.name} · ${current.rot === 'h' ? '横向' : '纵向'} · 拖入海域或点击格子`;
         const remaining = fleet.filter(ship => !ship.placed).length;
         const ready = $('#ready-button'); ready.disabled = remaining > 0;
-        ready.textContent = remaining ? `还差 ${remaining} 艘船` : '完成布船，交给 P2';
+        ready.textContent = remaining ? `还差 ${remaining} 艘船` : placementPlayer === 1 ? '完成布船，交给 P2' : '完成布船，开始战斗';
       }
       function selectPending(c, r) {
         const ship = fleet[selectedShip];
@@ -627,22 +632,149 @@
         playTone(); renderPlacement(); toast('五艘舰船已随机就位');
       }
 
-      const enemyFleet = [
-        { ...fleetTemplate[0], cells: ['H1','H2','H3','H4','H5'] },
-        { ...fleetTemplate[1], cells: ['A3','A4','A5','A6'] },
-        { ...fleetTemplate[2], cells: ['C8','D8','E8'] },
-        { ...fleetTemplate[3], cells: ['B7','C7','D7'] },
-        { ...fleetTemplate[4], cells: ['F5','F6'] }
-      ];
-      const ownFleet = [
-        { ...fleetTemplate[0], c: 1, r: 1, rot: 'h' }, { ...fleetTemplate[1], c: 8, r: 2, rot: 'v' },
-        { ...fleetTemplate[2], c: 2, r: 6, rot: 'h' }, { ...fleetTemplate[3], c: 5, r: 5, rot: 'v' },
-        { ...fleetTemplate[4], c: 1, r: 9, rot: 'h' }
-      ];
       let battle;
-      function resetBattle() {
-        battle = { view: 'enemy', selected: { c: 5, r: 5 }, attacks: new Map([['B2','miss'],['D7','hit'],['F5','hit'],['J9','miss'],['C4','hit']]), last: null };
-        renderBattle();
+      function cloneFleet(source) {
+        return source.map(ship => ({ ...ship, cells: ship.cells.map(cell => ({ ...cell })) }));
+      }
+      function makeFleet(layout) {
+        return fleetTemplate.map((ship, index) => {
+          const position = layout[index];
+          return { ...ship, placed: true, rot: position.rot, cells: cellsFor(ship, position.c, position.r, position.rot) };
+        });
+      }
+      function statsFrom(attacks) {
+        const values = [...attacks.values()];
+        return {
+          attacks: values.length,
+          hits: values.filter(result => result === 'hit' || result === 'sunk').length,
+          sunk: values.filter(result => result === 'sunk').length
+        };
+      }
+      function createSession(demo = false) {
+        const next = {
+          demo, phase: 'placement', fleets: { 1: null, 2: null },
+          attacks: { 1: new Map(), 2: new Map() },
+          stats: { 1: statsFrom(new Map()), 2: statsFrom(new Map()) },
+          currentPlayer: 1, turn: 1, winner: null, handoff: null
+        };
+        if (demo) {
+          next.fleets[1] = makeFleet([{ c: 1, r: 1, rot: 'h' }, { c: 8, r: 2, rot: 'v' }, { c: 2, r: 6, rot: 'h' }, { c: 5, r: 5, rot: 'v' }, { c: 1, r: 9, rot: 'h' }]);
+          next.fleets[2] = makeFleet([{ c: 7, r: 0, rot: 'v' }, { c: 0, r: 2, rot: 'v' }, { c: 2, r: 7, rot: 'h' }, { c: 1, r: 6, rot: 'h' }, { c: 5, r: 4, rot: 'v' }]);
+          next.attacks[1] = new Map([['B2', 'miss'], ['D7', 'hit'], ['F5', 'hit'], ['J9', 'miss'], ['A3', 'hit']]);
+          next.attacks[2] = new Map([['A1', 'miss'], ['I5', 'hit'], ['C7', 'hit'], ['F6', 'hit']]);
+          next.stats[1] = statsFrom(next.attacks[1]); next.stats[2] = statsFrom(next.attacks[2]);
+          next.phase = 'battle'; next.turn = 6;
+        }
+        return next;
+      }
+      function playerView(player) {
+        const opponent = player === 1 ? 2 : 1;
+        const outgoing = session.attacks[player];
+        const incoming = session.attacks[opponent];
+        return {
+          ownFleet: cloneFleet(session.fleets[player]),
+          enemyFleet: session.fleets[opponent].map(ship => ({ type: ship.type, name: ship.name, short: ship.short, len: ship.len, sunk: shipIsSunk(ship, outgoing) })),
+          attacks: new Map(outgoing),
+          incoming: new Map(incoming)
+        };
+      }
+      function performAttack(player, c, r) {
+        if (!session || session.phase !== 'battle' || session.currentPlayer !== player) return { error: '现在不能攻击，请确认当前回合' };
+        if (c < 0 || c > 9 || r < 0 || r > 9) return { error: '请选择棋盘内的位置' };
+        const key = coord(c, r);
+        const attacks = session.attacks[player];
+        if (attacks.has(key)) return { error: '这格已有战报，换一格试试' };
+        const opponent = player === 1 ? 2 : 1;
+        const target = session.fleets[opponent].find(ship => ship.cells.some(cell => cell.c === c && cell.r === r));
+        let result = 'miss';
+        if (target) {
+          attacks.set(key, 'hit');
+          result = shipIsSunk(target, attacks) ? 'sunk' : 'hit';
+        }
+        attacks.set(key, result);
+        session.stats[player] = statsFrom(attacks);
+        const won = session.fleets[opponent].every(ship => shipIsSunk(ship, attacks));
+        if (won) {
+          session.phase = 'result'; session.winner = player; session.handoff = null;
+        } else if (result === 'miss') {
+          session.currentPlayer = opponent;
+          session.turn += 1;
+          session.phase = 'handoff';
+          session.handoff = { player: opponent, next: 'battle', reason: 'miss' };
+          handoffLocked = false;
+        }
+        return { result, won, shipName: result === 'sunk' ? target.name : '', nextPlayer: session.currentPlayer };
+      }
+      function resetBattleView() {
+        battle = { view: 'enemy', selected: session?.demo ? { c: 5, r: 5 } : null, last: null };
+      }
+      function go(name) {
+        if (location.hash === `#${name}`) route(); else location.hash = name;
+      }
+      function startGame() {
+        session = createSession(); placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
+        resetPlacement(); playTone(); go('placement');
+      }
+      function startDemo() {
+        session = createSession(true); battlePlayer = 1; handoffLocked = false;
+        resetBattleView(); playTone(); go('battle');
+      }
+      function completePlacement() {
+        if (!session || session.phase !== 'placement' || fleet.some(ship => !ship.placed)) return;
+        session.fleets[placementPlayer] = cloneFleet(fleet);
+        const firstPlacement = placementPlayer === 1;
+        session.phase = 'handoff';
+        session.handoff = firstPlacement
+          ? { player: 2, next: 'placement', reason: 'placement' }
+          : { player: 1, next: 'battle', reason: 'start' };
+        handoffLocked = false;
+        playTone(); go('handoff');
+      }
+      function confirmHandoff() {
+        if (!session || session.phase !== 'handoff' || !session.handoff) return;
+        const next = session.handoff;
+        session.handoff = null; handoffLocked = false;
+        if (next.next === 'placement') {
+          session.phase = 'placement'; placementPlayer = next.player;
+          resetPlacement(); playTone(); go('placement');
+        } else {
+          session.phase = 'battle'; session.currentPlayer = next.player; battlePlayer = next.player;
+          resetBattleView(); playTone(); go('battle');
+        }
+      }
+      function renderHandoff() {
+        if (!session?.handoff) return;
+        const next = session.handoff;
+        $('#handoff-title').textContent = `把手机交给 P${next.player}`;
+        if (next.next === 'placement') {
+          $('#handoff-copy').innerHTML = 'P1 的舰队已经就位。<br>P2 接手后开始布船。';
+          $('#handoff-button-label').textContent = '我是 P2，开始布船';
+          $('#handoff-seal').textContent = 'P1 的布船棋盘已完全遮挡';
+        } else if (next.reason === 'start') {
+          $('#handoff-copy').innerHTML = '双方舰队已经就位。<br>由 P1 发起第一轮攻击。';
+          $('#handoff-button-label').textContent = '我是 P1，开始战斗';
+          $('#handoff-seal').textContent = '双方的布船棋盘已完全遮挡';
+        } else {
+          const previous = next.player === 1 ? 2 : 1;
+          $('#handoff-copy').innerHTML = `P${previous} 的攻击已经结算。<br>下一位船长接手后再打开。`;
+          $('#handoff-button-label').textContent = `我是 P${next.player}，开始回合`;
+          $('#handoff-seal').textContent = '上一块战斗棋盘已完全遮挡';
+        }
+        $('#handoff-note').textContent = session.demo ? '演示对局 · 确认接手前不会显示棋盘' : '隐私交接 · 确认接手前不会显示棋盘';
+      }
+      function clearPrivateBoards() {
+        $('#placement-ships').innerHTML = ''; $('#battle-ships').innerHTML = '';
+        $$('.cell', $('#battle-grid')).forEach(cell => { cell.innerHTML = ''; });
+      }
+      function renderResult() {
+        if (!session || session.winner === null) return;
+        const winner = session.winner;
+        const stats = session.stats[winner];
+        $('#result-winner').textContent = `P${winner} 的舰队赢得了这片晴海`;
+        $('#result-attacks').textContent = stats.attacks;
+        $('#result-hits').textContent = stats.hits;
+        $('#result-sunk').textContent = stats.sunk;
+        $('#result-mode-chip').textContent = session.demo ? '演示结算' : '对局结算';
       }
       function markSvg(kind, isNew) {
         if (kind === 'miss') return `<svg class="attack-mark${isNew ? ' new' : ''}" viewBox="0 0 32 32" aria-label="未命中"><path d="M9 20c-5-1-6-6-3-8 2-2 4 0 5 2-1-6 3-9 6-7 3 2 1 5 1 7 4-3 8-1 8 3 0 5-5 7-10 6" fill="#eafff6" stroke="#257b92" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="19" r="5" fill="#62cbd0" stroke="#fff" stroke-width="2"/><circle cx="7" cy="7" r="2" fill="#eafff6"/><circle cx="25" cy="8" r="2" fill="#eafff6"/></svg>`;
@@ -652,62 +784,71 @@
       function targetSvg() {
         return `<svg class="target-ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="18" fill="#fff8d9" stroke="#225f70" stroke-width="1.5"/><circle cx="23" cy="23" r="13" fill="none" stroke="#f4c34f" stroke-width="7" stroke-dasharray="9 5"/><circle cx="23" cy="23" r="8" fill="#39b9bd" stroke="#fff" stroke-width="2"/><path d="M23 18v10m-5-5h10" stroke="#194e63" stroke-width="2" stroke-linecap="round"/></svg>`;
       }
-      function shipIsSunk(ship, attacks) { return ship.cells.every(cell => attacks.get(cell) === 'hit' || attacks.get(cell) === 'sunk'); }
+      function shipIsSunk(ship, attacks) { return ship.cells.every(cell => attacks.get(coord(cell.c, cell.r)) === 'hit' || attacks.get(coord(cell.c, cell.r)) === 'sunk'); }
       function renderBattle() {
-        if (!battle) return;
+        if (!battle || !session || !session.fleets[battlePlayer]) return;
+        const view = playerView(battlePlayer);
         const enemy = battle.view === 'enemy';
         $('#enemy-tab').classList.toggle('active', enemy); $('#own-tab').classList.toggle('active', !enemy);
         $('#enemy-tab').setAttribute('aria-selected', enemy); $('#own-tab').setAttribute('aria-selected', !enemy);
+        $('#turn-count').textContent = `第 ${session.turn} 回合`;
+        $('#battle-mode-chip').textContent = session.demo ? '演示战报' : `P${battlePlayer} 对局`;
+        $('#battle-footnote').textContent = session.demo ? '演示模式 · 使用标注的演示数据' : '本地双人 · 仅显示当前玩家可见的信息';
+        $('#turn-player').textContent = session.phase === 'handoff' ? `P${battlePlayer}，未命中` : session.phase === 'result' ? `P${battlePlayer}，获胜` : `P${battlePlayer}，轮到你了`;
         const grid = $('#battle-grid');
         $$('.cell', grid).forEach(cell => {
           const c = Number(cell.dataset.c), r = Number(cell.dataset.r), key = coord(c, r);
           cell.classList.remove('attacked'); cell.innerHTML = '';
           if (enemy) {
-            const mark = battle.attacks.get(key);
+            const mark = view.attacks.get(key);
             if (mark) { cell.innerHTML = markSvg(mark, battle.last === key); cell.classList.add('attacked'); cell.setAttribute('aria-label', `${key}，${mark === 'miss' ? '未命中' : mark === 'sunk' ? '击沉' : '命中'}`); }
             else cell.setAttribute('aria-label', `选择攻击 ${key}`);
             if (battle.selected && battle.selected.c === c && battle.selected.r === r && !mark) cell.innerHTML += targetSvg();
           } else {
-            const ownMarks = { B3: 'miss', I5: 'hit', C7: 'miss', F6: 'hit' };
-            if (ownMarks[key]) cell.innerHTML = markSvg(ownMarks[key], false);
-            cell.setAttribute('aria-label', `己方海域 ${key}${ownMarks[key] ? '，' + (ownMarks[key] === 'hit' ? '被命中' : '对方未命中') : ''}`);
+            const mark = view.incoming.get(key);
+            if (mark) { cell.innerHTML = markSvg(mark, false); cell.classList.add('attacked'); }
+            cell.setAttribute('aria-label', `己方海域 ${key}${mark ? '，' + (mark === 'miss' ? '对方未命中' : mark === 'sunk' ? '舰船被击沉' : '被命中') : ''}`);
           }
         });
         const layer = $('#battle-ships'); layer.innerHTML = '';
-        if (!enemy) ownFleet.forEach(ship => addShipElement(layer, ship, ship.c, ship.r, ship.rot));
+        if (!enemy) view.ownFleet.forEach(ship => addShipElement(layer, ship, ship.cells[0].c, ship.cells[0].r, ship.rot));
         $('#fleet-owner').textContent = enemy ? '对方舰队' : '己方舰队';
-        $('#fleet-summary').textContent = enemy ? '公开状态 · 不显示位置' : '5 艘舰船 · 状态可见';
-        const statusAttacks = enemy ? battle.attacks : new Map(Object.entries({ I5: 'hit', F6: 'hit' }));
-        const statusFleet = enemy ? enemyFleet : ownFleet.map(ship => ({ ...ship, cells: cellsFor(ship, ship.c, ship.r).map(cell => coord(cell.c, cell.r)) }));
-        $('#battle-fleet-list').innerHTML = statusFleet.map(ship => `<div class="fleet-status-item${shipIsSunk(ship, statusAttacks) ? ' sunk' : ''}">${shipSvg(ship.type, ship.len)}<span>${ship.short}</span></div>`).join('');
+        const statusFleet = enemy ? view.enemyFleet : view.ownFleet;
+        const sunkCount = statusFleet.filter(ship => enemy ? ship.sunk : shipIsSunk(ship, view.incoming)).length;
+        $('#fleet-summary').textContent = enemy ? `${5 - sunkCount} 艘未击沉 · 不显示位置` : `${5 - sunkCount} 艘未击沉 · 状态可见`;
+        $('#battle-fleet-list').innerHTML = statusFleet.map(ship => {
+          const sunk = enemy ? ship.sunk : shipIsSunk(ship, view.incoming);
+          return `<div class="fleet-status-item${sunk ? ' sunk' : ''}">${shipSvg(ship.type, ship.len)}<span>${ship.short}</span></div>`;
+        }).join('');
         const fire = $('#fire-button');
-        const canFire = enemy && battle.selected && !battle.attacks.get(coord(battle.selected.c, battle.selected.r));
+        const canFire = session.phase === 'battle' && session.currentPlayer === battlePlayer && enemy && battle.selected && !view.attacks.get(coord(battle.selected.c, battle.selected.r));
         fire.disabled = !canFire;
-        $('span', fire).textContent = canFire ? `攻击 ${coord(battle.selected.c, battle.selected.r)}` : enemy ? '选择攻击位置' : '切换到对方海域攻击';
-        $('#turn-subtitle').textContent = enemy ? '点选一格对方海域' : '这里只显示己方舰船与公开战报';
-        $('#battle-tip span').textContent = enemy ? (battle.selected ? `已瞄准 ${coord(battle.selected.c, battle.selected.r)}，点击按钮确认` : '选择新的攻击位置') : '己方舰船仅本人可见';
+        $('span', fire).textContent = canFire ? `攻击 ${coord(battle.selected.c, battle.selected.r)}` : session.phase === 'handoff' ? '等待交接手机' : session.phase === 'result' ? '战斗结束' : enemy ? '选择攻击位置' : '切换到对方海域攻击';
+        $('#turn-subtitle').textContent = session.phase === 'handoff' ? '正在准备隐私交接' : session.phase === 'result' ? '对方舰队已全部击沉' : enemy ? '点选一格对方海域' : '这里只显示己方舰船与公开战报';
+        $('#battle-tip span').textContent = session.phase === 'handoff' ? '未命中，请把手机交给下一位船长' : session.phase === 'result' ? '战斗结束，正在前往结算' : enemy ? (battle.selected ? `已瞄准 ${coord(battle.selected.c, battle.selected.r)}，点击按钮确认` : '选择新的攻击位置') : '己方舰船仅本人可见';
       }
       function fire() {
-        if (!battle.selected || battle.view !== 'enemy') return;
-        const key = coord(battle.selected.c, battle.selected.r);
-        if (battle.attacks.has(key)) { toast('这格已有战报，换一格试试'); return; }
-        const targetShip = enemyFleet.find(ship => ship.cells.includes(key));
-        let result = 'miss';
-        if (targetShip) {
-          battle.attacks.set(key, 'hit');
-          result = shipIsSunk(targetShip, battle.attacks) ? 'sunk' : 'hit';
-        }
-        battle.attacks.set(key, result); battle.last = key;
-        playTone(result === 'miss' ? 'miss' : 'hit'); renderBattle();
-        setTimeout(() => { if (battle) battle.last = null; }, 650);
-        if (result === 'sunk') toast(`击沉！对方${targetShip.name}沉没`, 'hit');
-        else if (result === 'hit') toast('命中！继续选择目标', 'hit');
+        if (!battle?.selected || battle.view !== 'enemy' || !session) return;
+        const { c, r } = battle.selected;
+        const key = coord(c, r);
+        const attack = performAttack(battlePlayer, c, r);
+        if (attack.error) { toast(attack.error); renderBattle(); return; }
+        battle.last = key;
+        playTone(attack.result === 'miss' ? 'miss' : 'hit');
+        if (attack.result === 'sunk') toast(`击沉！对方${attack.shipName}沉没`, 'hit');
+        else if (attack.result === 'hit') toast('命中！继续选择目标', 'hit');
         else toast('水花！未命中，准备交接', 'miss');
-        const won = enemyFleet.every(ship => shipIsSunk(ship, battle.attacks));
-        if (won) setTimeout(() => { location.hash = 'result'; }, 1100);
-        else if (result === 'miss') setTimeout(() => { handoffNext = 'battle'; location.hash = 'handoff'; }, 1250);
-        else battle.selected = null;
+        if (attack.won) {
+          setTimeout(() => { if (session?.phase === 'result') go('result'); }, 1100);
+        } else if (attack.result === 'miss') {
+          setTimeout(() => {
+            if (session?.phase === 'handoff' && session.handoff?.reason === 'miss' && location.hash === '#battle') {
+              handoffLocked = true; go('handoff');
+            }
+          }, 1250);
+        } else battle.selected = null;
         renderBattle();
+        setTimeout(() => { if (battle) battle.last = null; }, 650);
       }
 
       function buildGrid(id, clickHandler) {
@@ -725,9 +866,10 @@
       $$('.coord-y').forEach(el => el.innerHTML = Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join(''));
       buildGrid('#placement-grid', selectPending);
       buildGrid('#battle-grid', (c, r) => {
-        if (battle.view !== 'enemy') { toast('己方海域用于查看舰队状态'); return; }
+        if (!session || battle.view !== 'enemy') { toast('己方海域用于查看舰队状态'); return; }
+        const view = playerView(battlePlayer);
         const key = coord(c, r);
-        if (battle.attacks.has(key)) { toast('这格已有战报，换一格试试'); return; }
+        if (view.attacks.has(key)) { toast('这格已有战报，换一格试试'); return; }
         battle.selected = { c, r }; playTone(); renderBattle();
       });
 
@@ -775,10 +917,7 @@
         const next = fleet.findIndex(item => !item.placed); if (next >= 0) selectedShip = next;
         playTone(); renderPlacement(); toast(`${name}已就位`);
       });
-      $('#ready-button').addEventListener('click', () => {
-        if (fleet.some(ship => !ship.placed)) return;
-        handoffNext = 'battle'; location.hash = 'handoff';
-      });
+      $('#ready-button').addEventListener('click', completePlacement);
       $('#enemy-tab').addEventListener('click', () => { battle.view = 'enemy'; playTone(); renderBattle(); });
       $('#own-tab').addEventListener('click', () => { battle.view = 'own'; playTone(); renderBattle(); });
       $('#fire-button').addEventListener('click', fire);
@@ -786,22 +925,24 @@
       function route() {
         const name = location.hash.replace('#', '') || 'home';
         const valid = ['home','placement','battle','handoff','result'].includes(name) ? name : 'home';
+        if (valid !== 'home' && !session) { go('home'); return; }
         $$('.screen').forEach(screen => screen.classList.toggle('active', screen.dataset.screen === valid));
         if (valid !== 'placement') abortDrag();
         closeHelp();
         if (valid === 'placement' && !fleet.length) resetPlacement();
-        if (valid === 'battle' && !battle) resetBattle();
+        if (valid === 'battle' && !battle) resetBattleView();
         if (valid === 'placement') requestAnimationFrame(renderPlacement);
         if (valid === 'battle') requestAnimationFrame(renderBattle);
-        if (valid === 'handoff') $('#handoff-button-label').textContent = handoffNext === 'battle' ? '我是 P2，查看海域' : '继续';
+        if (valid === 'handoff') { if (session?.handoff) renderHandoff(); else if (!handoffLocked) go('home'); }
+        if (valid === 'result') renderResult();
         window.scrollTo(0, 0);
       }
       window.addEventListener('hashchange', route);
-      $('#start-button').addEventListener('click', () => { resetPlacement(); playTone(); location.hash = 'placement'; });
-      $('#demo-button').addEventListener('click', () => { resetBattle(); playTone(); location.hash = 'battle'; });
-      $$('.nav-home').forEach(button => button.addEventListener('click', () => { playTone(); location.hash = 'home'; }));
-      $('#handoff-confirm').addEventListener('click', () => { resetBattle(); playTone(); location.hash = handoffNext; });
-      $('#rematch-button').addEventListener('click', () => { resetPlacement(); playTone(); location.hash = 'placement'; });
+      $('#start-button').addEventListener('click', startGame);
+      $('#demo-button').addEventListener('click', startDemo);
+      $$('.nav-home').forEach(button => button.addEventListener('click', () => { playTone(); go('home'); }));
+      $('#handoff-confirm').addEventListener('click', confirmHandoff);
+      $('#rematch-button').addEventListener('click', startGame);
 
       function syncSound() {
         $$('.sound-toggle').forEach(button => { button.setAttribute('aria-label', soundOn ? '关闭音效' : '打开音效'); button.innerHTML = icon(soundOn ? 'i-sound' : 'i-mute'); });
@@ -813,10 +954,10 @@
       $('#help-close').addEventListener('click', closeHelp);
       $('#help-backdrop').addEventListener('click', event => { if (event.target === $('#help-backdrop')) closeHelp(); });
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#help-backdrop').hidden) closeHelp(); });
-      $('#help-placement').addEventListener('click', () => { resetPlacement(); closeHelp(); location.hash = 'placement'; });
-      $('#help-battle').addEventListener('click', () => { resetBattle(); closeHelp(); location.hash = 'battle'; });
+      $('#help-placement').addEventListener('click', () => { startGame(); closeHelp(); });
+      $('#help-battle').addEventListener('click', () => { startDemo(); closeHelp(); });
       window.addEventListener('resize', () => { if ($('#placement').classList.contains('active')) renderPlacement(); if ($('#battle').classList.contains('active')) renderBattle(); });
-      resetPlacement(); resetBattle(); route();
+      resetPlacement(); resetBattleView(); route();
     })();
   </script>
 </body>
