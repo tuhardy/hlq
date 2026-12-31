@@ -1,15 +1,28 @@
 # 晴海舰队 · 海战棋
 
-当前项目入口为 `index.html`，可直接用浏览器打开，后续可部署到 GitHub Pages。
+部署地址：https://tuhardy.github.io/hlq/
 
 ## 当前文件
 
-- `index.html`：玩具港湾风格的独立 HTML/CSS/JavaScript 高保真原型。
+- `index.html`：玩具港湾风格的页面与交互层（HTML/CSS/JS），通过 ES Module 加载规则引擎。
+- `src/engine.ts`：纯 TypeScript 规则引擎（无 DOM、无浏览器 API），可复用、可测试。
+- `dist/engine.js`：`src/engine.ts` 的编译产物，由页面直接加载（已提交，保证站点无需构建即可运行）。
+- `test/engine.test.mjs`：引擎单元测试（Node 内置 test runner）。
 - `assets/fonts/`：页面实际使用的 Nunito、Noto Sans SC 字体及许可证。
 - `PRODUCT.md`：产品目标、玩法和架构约束。
-- `.impeccable/config.json`：当前页面的设计检查配置。
 
-## 已实现的原型内容
+## 开发
+
+```bash
+npm install        # 安装 TypeScript（仅 dev 依赖）
+npm run build      # 编译 src/engine.ts → dist/engine.js
+npm test           # 编译并运行引擎单元测试
+npm run typecheck  # 仅类型检查
+```
+
+> 页面使用 `<script type="module">` 引入 `dist/engine.js`，本地直接双击打开 `index.html` 会因浏览器对 `file://` 的模块限制而无法加载引擎。本地调试请用 HTTP 服务（如 `npx serve` 或 `python -m http.server`），或直接打开部署地址。
+
+## 已实现内容
 
 - 首页、拖拽部署与位置调整、点选布船位置预览与确认、旋转、随机布船。
 - P1／P2 分别布船，经隐私交接依次进行。
@@ -18,7 +31,7 @@
 - 真实结算（攻击次数、命中数、击沉数）和再来一局。
 - 独立的演示模式，使用标注数据，不进入正常对局流程。
 
-当前仍是单文件前端原型：规则与会话逻辑内联在页面中，未拆分为独立 TypeScript 引擎，也不含存档、账号或联网功能。
+规则与会话已抽离为纯 TypeScript 引擎（`src/engine.ts` 的 `GameSession`），界面只通过 `viewFor(player)` 读取当前玩家可见数据。不含存档、账号或联网功能。
 
 ## 旧文件备份
 

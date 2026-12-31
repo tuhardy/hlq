@@ -1,0 +1,315 @@
+// 晴海舰队 · 海战棋 纯规则引擎
+// 无 DOM、无浏览器 API、无网络依赖。可供浏览器、测试，以及后续 Cocos Creator 复用。
+//
+// 只负责：坐标系、布船合法性、攻击结算、胜负判定，以及一局对战的会话状态与玩家视角。
+// 界面只通过 PlayerView 读取「当前玩家有权看到」的数据，绝不暴露对方隐藏的舰船坐标。
+
+export const BOARD_SIZE = 10;
+export const COORD_LETTERS = 'ABCDEFGHIJ';
+
+export type ShipType = 'carrier' | 'battleship' | 'cruiser' | 'submarine' | 'patrol';
+export type Orientation = 'h' | 'v';
+export type Player = 1 | 2;
+export type Phase = 'placement' | 'handoff' | 'battle' | 'result';
+export type AttackResult = 'miss' | 'hit' | 'sunk';
+
+export interface Cell {
+  c: number;
+  r: number;
+}
+
+export interface ShipSpec {
+  type: ShipType;
+  name: string;
+  short: string;
+  len: number;
+}
+
+export interface Ship extends ShipSpec {
+  rot: Orientation;
+  cells: Cell[];
+}
+
+/** 标准舰队：5、4、3、3、2。 */
+export const FLEET_TEMPLATE: readonly ShipSpec[] = [
+  { type: 'carrier', name: '航空母舰', short: '航母', len: 5 },
+  { type: 'battleship', name: '战列舰', short: '战列', len: 4 },
+  { type: 'cruiser', name: '巡洋舰', short: '巡洋', len: 3 },
+  { type: 'submarine', name: '潜艇', short: '潜艇', len: 3 },
+  { type: 'patrol', name: '巡逻艇', short: '巡逻', len: 2 },
+];
+
+export interface SessionConfig {
+  /** 为 false 时，舰船之间不能相邻（含对角）。默认 true（与当前玩法一致）。 */
+  adjacentShipsAllowed?: boolean;
+}
+
+export interface Stats {
+  attacks: number;
+  hits: number;
+  sunk: number;
+}
+
+export interface Handoff {
+  /** 接下来接手手机的玩家。 */
+  player: Player;
+  /** 交接后进入的阶段。 */
+  next: 'placement' | 'battle';
+  reason: 'placement' | 'start' | 'miss';
+}
+
+/** 对手舰队在己方视角下的可见信息：只含类型与是否击沉，绝不含坐标。 */
+export interface EnemyShipSummary {
+  type: ShipType;
+  name: string;
+  short: string;
+  len: number;
+  sunk: boolean;
+}
+
+export interface PlayerView {
+  player: Player;
+  ownFleet: Ship[];
+  enemyFleet: EnemyShipSummary[];
+  /** 我方发出的攻击及其结果。 */
+  attacks: Map<string, AttackResult>;
+  /** 对方打到我方的攻击及其结果。 */
+  incoming: Map<string, AttackResult>;
+}
+
+export interface PlacementCheck {
+  valid: boolean;
+  reason?: string;
+}
+
+export interface ShipPlacement {
+  c: number;
+  r: number;
+  rot: Orientation;
+}
+
+/** 由一组「锚点 + 朝向」生成完整舰队（顺序对应 FLEET_TEMPLATE）。 */
+export function fleetFromLayout(layout: readonly ShipPlacement[]): Ship[] {
+  return FLEET_TEMPLATE.map((spec, index) => {
+    const pos = layout[index];
+    return { ...spec, rot: pos.rot, cells: cellsFor(spec.len, pos.c, pos.r, pos.rot) };
+  });
+}
+
+export function coord(c: number, r: number): string {
+  return COORD_LETTERS[c] + (r + 1);
+}
+
+export function fromCoord(value: string): Cell {
+  return { c: COORD_LETTERS.indexOf(value[0]), r: Number(value.slice(1)) - 1 };
+}
+
+export function cellsFor(len: number, c: number, r: number, rot: Orientation): Cell[] {
+  return Array.from({ length: len }, (_, i) => ({
+    c: c + (rot === 'h' ? i : 0),
+    r: r + (rot === 'v' ? i : 0),
+  }));
+}
+
+export function cloneFleet(fleet: readonly Ship[]): Ship[] {
+  return fleet.map((ship) => ({ ...ship, cells: ship.cells.map((cell) => ({ ...cell })) }));
+}
+
+export function isShipSunk(ship: Ship, attacks: ReadonlyMap<string, AttackResult>): boolean {
+  return ship.cells.every((cell) => {
+    const result = attacks.get(coord(cell.c, cell.r));
+    return result === 'hit' || result === 'sunk';
+  });
+}
+
+export function statsFrom(attacks: ReadonlyMap<string, AttackResult>): Stats {
+  const values = [...attacks.values()];
+  return {
+    attacks: values.length,
+    hits: values.filter((result) => result === 'hit' || result === 'sunk').length,
+    sunk: values.filter((result) => result === 'sunk').length,
+  };
+}
+
+export function isFleetComplete(fleet: readonly Ship[]): boolean {
+  return FLEET_TEMPLATE.every((spec) => fleet.some((ship) => ship.type === spec.type && ship.cells.length === spec.len));
+}
+
+/**
+ * 校验候选舰船格子是否合法。`others` 为棋盘上已放置的其它舰船（不含待校验舰船自身）。
+ */
+export function validatePlacement(
+  others: readonly Ship[],
+  cells: readonly Cell[],
+  config: SessionConfig = {},
+): PlacementCheck {
+  const occupied = new Set<string>();
+  for (const ship of others) {
+    for (const cell of ship.cells) occupied.add(coord(cell.c, cell.r));
+  }
+  for (const cell of cells) {
+    if (cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+      return { valid: false, reason: '越界' };
+    }
+    if (occupied.has(coord(cell.c, cell.r))) {
+      return { valid: false, reason: '与已放置舰船重叠' };
+    }
+  }
+  if (config.adjacentShipsAllowed === false) {
+    for (const cell of cells) {
+      for (const ship of others) {
+        for (const other of ship.cells) {
+          if (Math.abs(other.c - cell.c) <= 1 && Math.abs(other.r - cell.r) <= 1) {
+            return { valid: false, reason: '舰船之间需要留出间隔' };
+          }
+        }
+      }
+    }
+  }
+  return { valid: true };
+}
+
+export interface AttackOutcome {
+  ok: boolean;
+  error?: string;
+  result?: AttackResult;
+  key?: string;
+  cell?: Cell;
+  shipName?: string;
+  won?: boolean;
+  nextPlayer?: Player;
+}
+
+/** 一局对战的状态容器 + 规则入口。 */
+export class GameSession {
+  readonly config: SessionConfig;
+  phase: Phase = 'placement';
+  fleets: Record<Player, Ship[] | null> = { 1: null, 2: null };
+  attacks: Record<Player, Map<string, AttackResult>> = { 1: new Map(), 2: new Map() };
+  stats: Record<Player, Stats> = {
+    1: { attacks: 0, hits: 0, sunk: 0 },
+    2: { attacks: 0, hits: 0, sunk: 0 },
+  };
+  currentPlayer: Player = 1;
+  turn = 1;
+  winner: Player | null = null;
+  handoff: Handoff | null = null;
+  /** 每次状态变更 +1，可用于拒绝「过期版本」的操作。 */
+  version = 0;
+
+  constructor(config: SessionConfig = {}) {
+    this.config = { adjacentShipsAllowed: true, ...config };
+  }
+
+  /** 当前玩家有权看到的信息；对手舰船只给「是否击沉」，不给坐标。 */
+  viewFor(player: Player): PlayerView {
+    const opponent = player === 1 ? 2 : 1;
+    const own = this.fleets[player] ?? [];
+    const enemy = this.fleets[opponent] ?? [];
+    const outgoing = this.attacks[player];
+    return {
+      player,
+      ownFleet: cloneFleet(own),
+      enemyFleet: enemy.map((ship) => ({
+        type: ship.type,
+        name: ship.name,
+        short: ship.short,
+        len: ship.len,
+        sunk: isShipSunk(ship, outgoing),
+      })),
+      attacks: new Map(outgoing),
+      incoming: new Map(this.attacks[opponent]),
+    };
+  }
+
+  /** 记录一名玩家布好的舰队。要求处于布船阶段、该玩家尚未布船、且舰队完整合法。 */
+  placeFleet(player: Player, fleet: readonly Ship[]): { ok: boolean; error?: string } {
+    if (this.phase !== 'placement') return { ok: false, error: '当前不在布船阶段' };
+    if (this.fleets[player]) return { ok: false, error: '该玩家已经布好舰队' };
+    if (!isFleetComplete(fleet)) return { ok: false, error: '需要完整放置 5 艘舰船' };
+    const seen = new Set<string>();
+    for (const ship of fleet) {
+      for (const cell of ship.cells) {
+        if (cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+          return { ok: false, error: '舰队坐标越界' };
+        }
+        const key = coord(cell.c, cell.r);
+        if (seen.has(key)) return { ok: false, error: '舰队内部有重叠' };
+        seen.add(key);
+      }
+    }
+    this.fleets[player] = cloneFleet(fleet);
+    this.version += 1;
+    return { ok: true };
+  }
+
+  /** 进入交接阶段（由界面按流程触发，例如 P1 布完船、或战斗未命中换人）。 */
+  prepareHandoff(handoff: Handoff): void {
+    this.handoff = handoff;
+    this.phase = 'handoff';
+    this.version += 1;
+  }
+
+  /** 完成交接，进入交接目标阶段。 */
+  confirmHandoff(): { phase: Phase; player: Player } {
+    const handoff = this.handoff;
+    if (!handoff) return { phase: this.phase, player: this.currentPlayer };
+    this.handoff = null;
+    if (handoff.next === 'placement') {
+      this.phase = 'placement';
+      this.currentPlayer = handoff.player;
+    } else {
+      this.phase = 'battle';
+      this.currentPlayer = handoff.player;
+    }
+    this.version += 1;
+    return { phase: this.phase, player: this.currentPlayer };
+  }
+
+  /**
+   * 执行一次攻击。命中继续（不换人）；未命中换人并进入交接；击沉全部对手舰船则胜利。
+   * 传入 expectedVersion 时，若会话版本不一致则拒绝该次操作。
+   */
+  attack(player: Player, cell: Cell, expectedVersion?: number): AttackOutcome {
+    if (expectedVersion !== undefined && expectedVersion !== this.version) {
+      return { ok: false, error: '操作已过期，请刷新后重试' };
+    }
+    if (this.phase !== 'battle') return { ok: false, error: '当前不在战斗阶段' };
+    if (this.currentPlayer !== player) return { ok: false, error: '还没轮到该玩家' };
+    if (cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+      return { ok: false, error: '坐标越界' };
+    }
+    const key = coord(cell.c, cell.r);
+    const attacks = this.attacks[player];
+    if (attacks.has(key)) return { ok: false, error: '这格已经攻击过' };
+
+    const opponent = player === 1 ? 2 : 1;
+    const enemyFleet = this.fleets[opponent] ?? [];
+    const target = enemyFleet.find((ship) => ship.cells.some((sc) => sc.c === cell.c && sc.r === cell.r));
+
+    let result: AttackResult = 'miss';
+    let shipName = '';
+    if (target) {
+      attacks.set(key, 'hit');
+      result = isShipSunk(target, attacks) ? 'sunk' : 'hit';
+      shipName = target.name;
+    }
+    attacks.set(key, result);
+    this.stats[player] = statsFrom(attacks);
+
+    const won = enemyFleet.every((ship) => isShipSunk(ship, attacks));
+    if (won) {
+      this.phase = 'result';
+      this.winner = player;
+      this.handoff = null;
+    } else if (result === 'miss') {
+      this.currentPlayer = opponent;
+      this.turn += 1;
+      this.handoff = { player: opponent, next: 'battle', reason: 'miss' };
+      this.phase = 'handoff';
+    }
+    this.version += 1;
+
+    return { ok: true, result, key, cell, shipName, won, nextPlayer: this.currentPlayer };
+  }
+}

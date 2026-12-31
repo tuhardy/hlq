@@ -333,20 +333,20 @@
     <section class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="sheet-handle"></div><div class="sheet-title-row"><h2 id="help-title">船长手册</h2><button class="icon-button" id="help-close" aria-label="关闭玩法"><svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><ul class="help-list"><li><span class="help-icon"><svg><use href="#i-flag"/></svg></span><span><strong>布置五艘舰船</strong><br>把舰船拖入海域即可放置，已放舰船可直接拖动调整；也可点选格子预览，确认后放入棋盘。</span></li><li><span class="help-icon"><svg><use href="#i-crosshair"/></svg></span><span><strong>瞄准，再攻击</strong><br>在对方海域移动救生圈。命中后继续，未命中则交换回合。</span></li><li><span class="help-icon"><svg><use href="#i-lock"/></svg></span><span><strong>放心交接手机</strong><br>换人时港湾大门会完全盖住棋盘，保护双方布局。</span></li></ul><div class="help-demo-links"><button class="secondary-button" id="help-placement">体验布船</button><button class="secondary-button" id="help-battle">战斗演示</button></div></section>
   </div>
 
-  <script>
+  <script type="module">
+    import { COORD_LETTERS, FLEET_TEMPLATE, GameSession, cellsFor, coord, fleetFromLayout, isShipSunk, statsFrom, validatePlacement } from './dist/engine.js';
     (() => {
       'use strict';
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-      const letters = 'ABCDEFGHIJ';
-      const coord = (c, r) => letters[c] + (r + 1);
-      const fromCoord = value => ({ c: letters.indexOf(value[0]), r: Number(value.slice(1)) - 1 });
+      const letters = COORD_LETTERS;
       const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
       let soundOn = true;
       let audioContext;
       let toastTimer;
       let handoffLocked = false;
       let session = null;
+      let demoMode = false;
       let placementPlayer = 1;
       let battlePlayer = 1;
       let lastFocus;
@@ -428,13 +428,6 @@
       ['#home-support-one', '#result-support-one'].forEach(id => $(id).innerHTML = shipSvg('battleship', 4, '战列舰'));
       ['#home-support-two', '#result-support-two'].forEach(id => $(id).innerHTML = shipSvg('submarine', 3, '潜艇'));
 
-      const fleetTemplate = [
-        { type: 'carrier', name: '航空母舰', short: '航母', len: 5 },
-        { type: 'battleship', name: '战列舰', short: '战列', len: 4 },
-        { type: 'cruiser', name: '巡洋舰', short: '巡洋', len: 3 },
-        { type: 'submarine', name: '潜艇', short: '潜艇', len: 3 },
-        { type: 'patrol', name: '巡逻艇', short: '巡逻', len: 2 }
-      ];
       let fleet = [];
       let selectedShip = 0;
       let pending = null;
@@ -443,18 +436,15 @@
       let suppressDragClick = false;
       function resetPlacement() {
         abortDrag();
-        fleet = fleetTemplate.map(ship => ({ ...ship, placed: false, cells: [], rot: 'h' }));
+        fleet = FLEET_TEMPLATE.map(ship => ({ ...ship, placed: false, cells: [], rot: 'h' }));
         selectedShip = 0; pending = null;
         $('#placement-player').textContent = `P${placementPlayer} 布船`;
         $('#placement-board').setAttribute('aria-label', `P${placementPlayer} 布船棋盘`);
         renderPlacement();
       }
-      function cellsFor(ship, c, r, rot = ship.rot) {
-        return Array.from({ length: ship.len }, (_, i) => ({ c: c + (rot === 'h' ? i : 0), r: r + (rot === 'v' ? i : 0) }));
-      }
       function validCells(ship, cells) {
-        const occupied = new Set(fleet.filter(item => item !== ship && item.placed).flatMap(item => item.cells.map(cell => coord(cell.c, cell.r))));
-        return cells.every(cell => cell.c >= 0 && cell.c < 10 && cell.r >= 0 && cell.r < 10 && !occupied.has(coord(cell.c, cell.r)));
+        const others = fleet.filter(item => item !== ship && item.placed);
+        return validatePlacement(others, cells, session?.config ?? {}).valid;
       }
       function gridMetrics(screen) {
         const grid = $(`#${screen}-grid`);
@@ -538,7 +528,7 @@
         const visualTop = event.clientY - drag.offsetY * size;
         const c = Math.round((visualLeft - gridRect.left) / size);
         const r = Math.round((visualTop - gridRect.top) / size);
-        const cells = cellsFor(ship, c, r);
+        const cells = cellsFor(ship.len, c, r, ship.rot);
         pending = { c, r, cells, valid: validCells(ship, cells) };
         drag.ghost.style.width = `${ship.len * size}px`;
         drag.ghost.style.height = `${size}px`;
@@ -611,7 +601,7 @@
       }
       function selectPending(c, r) {
         const ship = fleet[selectedShip];
-        const cells = cellsFor(ship, c, r);
+        const cells = cellsFor(ship.len, c, r, ship.rot);
         pending = { c, r, cells, valid: validCells(ship, cells) };
         playTone(); renderPlacement();
       }
@@ -622,7 +612,7 @@
           for (let attempt = 0; attempt < 400 && !placed; attempt++) {
             ship.rot = Math.random() > .5 ? 'h' : 'v';
             const c = Math.floor(Math.random() * 10), r = Math.floor(Math.random() * 10);
-            const cells = cellsFor(ship, c, r);
+            const cells = cellsFor(ship.len, c, r, ship.rot);
             if (validCells(ship, cells)) { ship.cells = cells; ship.placed = true; placed = true; }
           }
         });
@@ -633,112 +623,50 @@
       }
 
       let battle;
-      function cloneFleet(source) {
-        return source.map(ship => ({ ...ship, cells: ship.cells.map(cell => ({ ...cell })) }));
-      }
-      function makeFleet(layout) {
-        return fleetTemplate.map((ship, index) => {
-          const position = layout[index];
-          return { ...ship, placed: true, rot: position.rot, cells: cellsFor(ship, position.c, position.r, position.rot) };
-        });
-      }
-      function statsFrom(attacks) {
-        const values = [...attacks.values()];
-        return {
-          attacks: values.length,
-          hits: values.filter(result => result === 'hit' || result === 'sunk').length,
-          sunk: values.filter(result => result === 'sunk').length
-        };
-      }
-      function createSession(demo = false) {
-        const next = {
-          demo, phase: 'placement', fleets: { 1: null, 2: null },
-          attacks: { 1: new Map(), 2: new Map() },
-          stats: { 1: statsFrom(new Map()), 2: statsFrom(new Map()) },
-          currentPlayer: 1, turn: 1, winner: null, handoff: null
-        };
-        if (demo) {
-          next.fleets[1] = makeFleet([{ c: 1, r: 1, rot: 'h' }, { c: 8, r: 2, rot: 'v' }, { c: 2, r: 6, rot: 'h' }, { c: 5, r: 5, rot: 'v' }, { c: 1, r: 9, rot: 'h' }]);
-          next.fleets[2] = makeFleet([{ c: 7, r: 0, rot: 'v' }, { c: 0, r: 2, rot: 'v' }, { c: 2, r: 7, rot: 'h' }, { c: 1, r: 6, rot: 'h' }, { c: 5, r: 4, rot: 'v' }]);
-          next.attacks[1] = new Map([['B2', 'miss'], ['D7', 'hit'], ['F5', 'hit'], ['J9', 'miss'], ['A3', 'hit']]);
-          next.attacks[2] = new Map([['A1', 'miss'], ['I5', 'hit'], ['C7', 'hit'], ['F6', 'hit']]);
-          next.stats[1] = statsFrom(next.attacks[1]); next.stats[2] = statsFrom(next.attacks[2]);
-          next.phase = 'battle'; next.turn = 6;
-        }
-        return next;
-      }
-      function playerView(player) {
-        const opponent = player === 1 ? 2 : 1;
-        const outgoing = session.attacks[player];
-        const incoming = session.attacks[opponent];
-        return {
-          ownFleet: cloneFleet(session.fleets[player]),
-          enemyFleet: session.fleets[opponent].map(ship => ({ type: ship.type, name: ship.name, short: ship.short, len: ship.len, sunk: shipIsSunk(ship, outgoing) })),
-          attacks: new Map(outgoing),
-          incoming: new Map(incoming)
-        };
-      }
-      function performAttack(player, c, r) {
-        if (!session || session.phase !== 'battle' || session.currentPlayer !== player) return { error: '现在不能攻击，请确认当前回合' };
-        if (c < 0 || c > 9 || r < 0 || r > 9) return { error: '请选择棋盘内的位置' };
-        const key = coord(c, r);
-        const attacks = session.attacks[player];
-        if (attacks.has(key)) return { error: '这格已有战报，换一格试试' };
-        const opponent = player === 1 ? 2 : 1;
-        const target = session.fleets[opponent].find(ship => ship.cells.some(cell => cell.c === c && cell.r === r));
-        let result = 'miss';
-        if (target) {
-          attacks.set(key, 'hit');
-          result = shipIsSunk(target, attacks) ? 'sunk' : 'hit';
-        }
-        attacks.set(key, result);
-        session.stats[player] = statsFrom(attacks);
-        const won = session.fleets[opponent].every(ship => shipIsSunk(ship, attacks));
-        if (won) {
-          session.phase = 'result'; session.winner = player; session.handoff = null;
-        } else if (result === 'miss') {
-          session.currentPlayer = opponent;
-          session.turn += 1;
-          session.phase = 'handoff';
-          session.handoff = { player: opponent, next: 'battle', reason: 'miss' };
-          handoffLocked = false;
-        }
-        return { result, won, shipName: result === 'sunk' ? target.name : '', nextPlayer: session.currentPlayer };
-      }
       function resetBattleView() {
-        battle = { view: 'enemy', selected: session?.demo ? { c: 5, r: 5 } : null, last: null };
+        battle = { view: 'enemy', selected: demoMode ? { c: 5, r: 5 } : null, last: null };
       }
       function go(name) {
         if (location.hash === `#${name}`) route(); else location.hash = name;
       }
       function startGame() {
-        session = createSession(); placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
+        session = new GameSession(); demoMode = false;
+        placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
         resetPlacement(); playTone(); go('placement');
       }
       function startDemo() {
-        session = createSession(true); battlePlayer = 1; handoffLocked = false;
+        session = new GameSession();
+        session.placeFleet(1, fleetFromLayout([{ c: 1, r: 1, rot: 'h' }, { c: 8, r: 2, rot: 'v' }, { c: 2, r: 6, rot: 'h' }, { c: 5, r: 5, rot: 'v' }, { c: 1, r: 9, rot: 'h' }]));
+        session.placeFleet(2, fleetFromLayout([{ c: 7, r: 0, rot: 'v' }, { c: 0, r: 2, rot: 'v' }, { c: 2, r: 7, rot: 'h' }, { c: 1, r: 6, rot: 'h' }, { c: 5, r: 4, rot: 'v' }]));
+        session.attacks[1] = new Map([['B2', 'miss'], ['D7', 'hit'], ['F5', 'hit'], ['J9', 'miss'], ['A3', 'hit']]);
+        session.attacks[2] = new Map([['A1', 'miss'], ['I5', 'hit'], ['C7', 'hit'], ['F6', 'hit']]);
+        session.stats[1] = statsFrom(session.attacks[1]);
+        session.stats[2] = statsFrom(session.attacks[2]);
+        session.phase = 'battle'; session.turn = 6;
+        demoMode = true; battlePlayer = 1; handoffLocked = false;
         resetBattleView(); playTone(); go('battle');
       }
       function completePlacement() {
         if (!session || session.phase !== 'placement' || fleet.some(ship => !ship.placed)) return;
-        session.fleets[placementPlayer] = cloneFleet(fleet);
+        const placed = session.placeFleet(placementPlayer, fleet);
+        if (!placed.ok) { toast(placed.error); return; }
         const firstPlacement = placementPlayer === 1;
-        session.phase = 'handoff';
-        session.handoff = firstPlacement
+        session.prepareHandoff(firstPlacement
           ? { player: 2, next: 'placement', reason: 'placement' }
-          : { player: 1, next: 'battle', reason: 'start' };
+          : { player: 1, next: 'battle', reason: 'start' });
         handoffLocked = false;
         playTone(); go('handoff');
       }
       function confirmHandoff() {
         if (!session || session.phase !== 'handoff' || !session.handoff) return;
         const next = session.handoff;
-        session.handoff = null; handoffLocked = false;
+        const result = session.confirmHandoff();
+        handoffLocked = false;
         if (next.next === 'placement') {
-          session.phase = 'placement'; placementPlayer = next.player;
+          placementPlayer = next.player;
           resetPlacement(); playTone(); go('placement');
         } else {
-          session.phase = 'battle'; session.currentPlayer = next.player; battlePlayer = next.player;
+          battlePlayer = result.player;
           resetBattleView(); playTone(); go('battle');
         }
       }
@@ -760,11 +688,7 @@
           $('#handoff-button-label').textContent = `我是 P${next.player}，开始回合`;
           $('#handoff-seal').textContent = '上一块战斗棋盘已完全遮挡';
         }
-        $('#handoff-note').textContent = session.demo ? '演示对局 · 确认接手前不会显示棋盘' : '隐私交接 · 确认接手前不会显示棋盘';
-      }
-      function clearPrivateBoards() {
-        $('#placement-ships').innerHTML = ''; $('#battle-ships').innerHTML = '';
-        $$('.cell', $('#battle-grid')).forEach(cell => { cell.innerHTML = ''; });
+        $('#handoff-note').textContent = demoMode ? '演示对局 · 确认接手前不会显示棋盘' : '隐私交接 · 确认接手前不会显示棋盘';
       }
       function renderResult() {
         if (!session || session.winner === null) return;
@@ -774,7 +698,7 @@
         $('#result-attacks').textContent = stats.attacks;
         $('#result-hits').textContent = stats.hits;
         $('#result-sunk').textContent = stats.sunk;
-        $('#result-mode-chip').textContent = session.demo ? '演示结算' : '对局结算';
+        $('#result-mode-chip').textContent = demoMode ? '演示结算' : '对局结算';
       }
       function markSvg(kind, isNew) {
         if (kind === 'miss') return `<svg class="attack-mark${isNew ? ' new' : ''}" viewBox="0 0 32 32" aria-label="未命中"><path d="M9 20c-5-1-6-6-3-8 2-2 4 0 5 2-1-6 3-9 6-7 3 2 1 5 1 7 4-3 8-1 8 3 0 5-5 7-10 6" fill="#eafff6" stroke="#257b92" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="19" r="5" fill="#62cbd0" stroke="#fff" stroke-width="2"/><circle cx="7" cy="7" r="2" fill="#eafff6"/><circle cx="25" cy="8" r="2" fill="#eafff6"/></svg>`;
@@ -784,16 +708,15 @@
       function targetSvg() {
         return `<svg class="target-ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="18" fill="#fff8d9" stroke="#225f70" stroke-width="1.5"/><circle cx="23" cy="23" r="13" fill="none" stroke="#f4c34f" stroke-width="7" stroke-dasharray="9 5"/><circle cx="23" cy="23" r="8" fill="#39b9bd" stroke="#fff" stroke-width="2"/><path d="M23 18v10m-5-5h10" stroke="#194e63" stroke-width="2" stroke-linecap="round"/></svg>`;
       }
-      function shipIsSunk(ship, attacks) { return ship.cells.every(cell => attacks.get(coord(cell.c, cell.r)) === 'hit' || attacks.get(coord(cell.c, cell.r)) === 'sunk'); }
       function renderBattle() {
         if (!battle || !session || !session.fleets[battlePlayer]) return;
-        const view = playerView(battlePlayer);
+        const view = session.viewFor(battlePlayer);
         const enemy = battle.view === 'enemy';
         $('#enemy-tab').classList.toggle('active', enemy); $('#own-tab').classList.toggle('active', !enemy);
         $('#enemy-tab').setAttribute('aria-selected', enemy); $('#own-tab').setAttribute('aria-selected', !enemy);
         $('#turn-count').textContent = `第 ${session.turn} 回合`;
-        $('#battle-mode-chip').textContent = session.demo ? '演示战报' : `P${battlePlayer} 对局`;
-        $('#battle-footnote').textContent = session.demo ? '演示模式 · 使用标注的演示数据' : '本地双人 · 仅显示当前玩家可见的信息';
+        $('#battle-mode-chip').textContent = demoMode ? '演示战报' : `P${battlePlayer} 对局`;
+        $('#battle-footnote').textContent = demoMode ? '演示模式 · 使用标注的演示数据' : '本地双人 · 仅显示当前玩家可见的信息';
         $('#turn-player').textContent = session.phase === 'handoff' ? `P${battlePlayer}，未命中` : session.phase === 'result' ? `P${battlePlayer}，获胜` : `P${battlePlayer}，轮到你了`;
         const grid = $('#battle-grid');
         $$('.cell', grid).forEach(cell => {
@@ -814,10 +737,10 @@
         if (!enemy) view.ownFleet.forEach(ship => addShipElement(layer, ship, ship.cells[0].c, ship.cells[0].r, ship.rot));
         $('#fleet-owner').textContent = enemy ? '对方舰队' : '己方舰队';
         const statusFleet = enemy ? view.enemyFleet : view.ownFleet;
-        const sunkCount = statusFleet.filter(ship => enemy ? ship.sunk : shipIsSunk(ship, view.incoming)).length;
+        const sunkCount = statusFleet.filter(ship => enemy ? ship.sunk : isShipSunk(ship, view.incoming)).length;
         $('#fleet-summary').textContent = enemy ? `${5 - sunkCount} 艘未击沉 · 不显示位置` : `${5 - sunkCount} 艘未击沉 · 状态可见`;
         $('#battle-fleet-list').innerHTML = statusFleet.map(ship => {
-          const sunk = enemy ? ship.sunk : shipIsSunk(ship, view.incoming);
+          const sunk = enemy ? ship.sunk : isShipSunk(ship, view.incoming);
           return `<div class="fleet-status-item${sunk ? ' sunk' : ''}">${shipSvg(ship.type, ship.len)}<span>${ship.short}</span></div>`;
         }).join('');
         const fire = $('#fire-button');
@@ -831,7 +754,7 @@
         if (!battle?.selected || battle.view !== 'enemy' || !session) return;
         const { c, r } = battle.selected;
         const key = coord(c, r);
-        const attack = performAttack(battlePlayer, c, r);
+        const attack = session.attack(battlePlayer, { c, r });
         if (attack.error) { toast(attack.error); renderBattle(); return; }
         battle.last = key;
         playTone(attack.result === 'miss' ? 'miss' : 'hit');
@@ -867,7 +790,7 @@
       buildGrid('#placement-grid', selectPending);
       buildGrid('#battle-grid', (c, r) => {
         if (!session || battle.view !== 'enemy') { toast('己方海域用于查看舰队状态'); return; }
-        const view = playerView(battlePlayer);
+        const view = session.viewFor(battlePlayer);
         const key = coord(c, r);
         if (view.attacks.has(key)) { toast('这格已有战报，换一格试试'); return; }
         battle.selected = { c, r }; playTone(); renderBattle();
@@ -900,7 +823,7 @@
         const nextRot = ship.rot === 'h' ? 'v' : 'h';
         if (ship.placed && !pending) {
           const anchor = ship.cells[0];
-          const cells = cellsFor(ship, anchor.c, anchor.r, nextRot);
+          const cells = cellsFor(ship.len, anchor.c, anchor.r, nextRot);
           if (!validCells(ship, cells)) { toast('旋转后会越界或重叠，请先调整位置'); return; }
           ship.rot = nextRot; ship.cells = cells;
           playTone(); renderPlacement(); toast(`${ship.name}已旋转`); return;

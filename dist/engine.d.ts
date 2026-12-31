@@ -1,0 +1,122 @@
+export declare const BOARD_SIZE = 10;
+export declare const COORD_LETTERS = "ABCDEFGHIJ";
+export type ShipType = 'carrier' | 'battleship' | 'cruiser' | 'submarine' | 'patrol';
+export type Orientation = 'h' | 'v';
+export type Player = 1 | 2;
+export type Phase = 'placement' | 'handoff' | 'battle' | 'result';
+export type AttackResult = 'miss' | 'hit' | 'sunk';
+export interface Cell {
+    c: number;
+    r: number;
+}
+export interface ShipSpec {
+    type: ShipType;
+    name: string;
+    short: string;
+    len: number;
+}
+export interface Ship extends ShipSpec {
+    rot: Orientation;
+    cells: Cell[];
+}
+/** 标准舰队：5、4、3、3、2。 */
+export declare const FLEET_TEMPLATE: readonly ShipSpec[];
+export interface SessionConfig {
+    /** 为 false 时，舰船之间不能相邻（含对角）。默认 true（与当前玩法一致）。 */
+    adjacentShipsAllowed?: boolean;
+}
+export interface Stats {
+    attacks: number;
+    hits: number;
+    sunk: number;
+}
+export interface Handoff {
+    /** 接下来接手手机的玩家。 */
+    player: Player;
+    /** 交接后进入的阶段。 */
+    next: 'placement' | 'battle';
+    reason: 'placement' | 'start' | 'miss';
+}
+/** 对手舰队在己方视角下的可见信息：只含类型与是否击沉，绝不含坐标。 */
+export interface EnemyShipSummary {
+    type: ShipType;
+    name: string;
+    short: string;
+    len: number;
+    sunk: boolean;
+}
+export interface PlayerView {
+    player: Player;
+    ownFleet: Ship[];
+    enemyFleet: EnemyShipSummary[];
+    /** 我方发出的攻击及其结果。 */
+    attacks: Map<string, AttackResult>;
+    /** 对方打到我方的攻击及其结果。 */
+    incoming: Map<string, AttackResult>;
+}
+export interface PlacementCheck {
+    valid: boolean;
+    reason?: string;
+}
+export interface ShipPlacement {
+    c: number;
+    r: number;
+    rot: Orientation;
+}
+/** 由一组「锚点 + 朝向」生成完整舰队（顺序对应 FLEET_TEMPLATE）。 */
+export declare function fleetFromLayout(layout: readonly ShipPlacement[]): Ship[];
+export declare function coord(c: number, r: number): string;
+export declare function fromCoord(value: string): Cell;
+export declare function cellsFor(len: number, c: number, r: number, rot: Orientation): Cell[];
+export declare function cloneFleet(fleet: readonly Ship[]): Ship[];
+export declare function isShipSunk(ship: Ship, attacks: ReadonlyMap<string, AttackResult>): boolean;
+export declare function statsFrom(attacks: ReadonlyMap<string, AttackResult>): Stats;
+export declare function isFleetComplete(fleet: readonly Ship[]): boolean;
+/**
+ * 校验候选舰船格子是否合法。`others` 为棋盘上已放置的其它舰船（不含待校验舰船自身）。
+ */
+export declare function validatePlacement(others: readonly Ship[], cells: readonly Cell[], config?: SessionConfig): PlacementCheck;
+export interface AttackOutcome {
+    ok: boolean;
+    error?: string;
+    result?: AttackResult;
+    key?: string;
+    cell?: Cell;
+    shipName?: string;
+    won?: boolean;
+    nextPlayer?: Player;
+}
+/** 一局对战的状态容器 + 规则入口。 */
+export declare class GameSession {
+    readonly config: SessionConfig;
+    phase: Phase;
+    fleets: Record<Player, Ship[] | null>;
+    attacks: Record<Player, Map<string, AttackResult>>;
+    stats: Record<Player, Stats>;
+    currentPlayer: Player;
+    turn: number;
+    winner: Player | null;
+    handoff: Handoff | null;
+    /** 每次状态变更 +1，可用于拒绝「过期版本」的操作。 */
+    version: number;
+    constructor(config?: SessionConfig);
+    /** 当前玩家有权看到的信息；对手舰船只给「是否击沉」，不给坐标。 */
+    viewFor(player: Player): PlayerView;
+    /** 记录一名玩家布好的舰队。要求处于布船阶段、该玩家尚未布船、且舰队完整合法。 */
+    placeFleet(player: Player, fleet: readonly Ship[]): {
+        ok: boolean;
+        error?: string;
+    };
+    /** 进入交接阶段（由界面按流程触发，例如 P1 布完船、或战斗未命中换人）。 */
+    prepareHandoff(handoff: Handoff): void;
+    /** 完成交接，进入交接目标阶段。 */
+    confirmHandoff(): {
+        phase: Phase;
+        player: Player;
+    };
+    /**
+     * 执行一次攻击。命中继续（不换人）；未命中换人并进入交接；击沉全部对手舰船则胜利。
+     * 传入 expectedVersion 时，若会话版本不一致则拒绝该次操作。
+     */
+    attack(player: Player, cell: Cell, expectedVersion?: number): AttackOutcome;
+}
