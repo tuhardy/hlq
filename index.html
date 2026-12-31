@@ -253,65 +253,74 @@
       .sheet-backdrop{align-items:center}
       .help-sheet{padding-bottom:22px}
     }
-    @media (max-height:780px) and (max-width:520px){
-      :root{--cell:min(30px,calc((100vw - 86px)/10),calc((100svh - 400px)/10))}
-      .screen{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
-      .topbar{height:40px}
-      .icon-button{width:40px;height:40px;border-radius:13px}
-      .brand-mini{font-size:16px}
-      .brand-mark{width:34px;height:34px}
-      .brand-mark svg{width:23px;height:23px}
-      .screen-heading{margin:6px 5px 6px}
-      .screen-heading h1{font-size:23px}
-      .home-heading{margin:10px 20px 0}
-      .home-heading h1{font-size:31px}
-      .hero-zone{top:152px;transform:scale(.86);transform-origin:50% 18%}
-      .home-actions{bottom:calc(env(safe-area-inset-bottom,0px) + 9px)}
-      .turn-hud{height:48px;margin:2px 2px 4px}
-      .player-token{width:44px;height:44px;border-radius:15px}
-      .player-token svg{width:29px;height:29px}
-      .turn-copy strong{font-size:18px}
-      .turn-copy span{font-size:11px}
-      .turn-count{font-size:11px;padding:6px 9px}
-      .sea-tabs{height:40px;margin:0 auto 5px;border-radius:13px;padding:3px}
-      .sea-tab{min-height:32px;font-size:13px;border-radius:9px;gap:5px}
-      .sea-tab svg{width:16px;height:16px}
-      .battle-tip{height:24px;font-size:11px}
-      .battle-fleet{margin:2px auto 5px}
-      .fleet-status-title{margin:0 3px 3px;font-size:10px}
-      .fleet-status-list{padding:3px;gap:3px;border-radius:12px}
-      .fleet-status-item{height:42px;border-radius:8px}
-      .fleet-status-item svg{width:44px;height:20px}
-      .fire-button{min-height:48px;font-size:16px}
-      .battle-footnote{margin:4px 0 0;font-size:9px}
-      .placement-message{height:44px;margin:2px auto 0}
-      .fleet-dock{height:72px;padding:7px 7px 5px;margin-top:2px}
-      .fleet-pick{min-height:50px}
-      .fleet-pick svg{width:52px;height:24px}
-      .tool-row{margin-top:6px}
-      .tool-row .secondary-button{min-height:38px;border-radius:12px}
-      .placement-ready{margin-top:8px;min-height:52px;font-size:17px}
-      .result-content{padding-top:22px}
-      .result-fleet{height:252px}
-      .result-fleet .hero-flagship{top:46px;width:322px}
-      .result-stat{margin:-4px auto 14px;gap:16px}
-      .result-ribbon h1{font-size:26px}
-      .gate-wrap{padding-top:72px}
-      .gate-sign{padding:34px 22px 22px}
-    }
-    @media (max-height:640px) and (max-width:520px){
-      :root{--cell:min(30px,calc((100vw - 86px)/10),calc((100svh - 380px)/10))}
-      .screen{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
-      .screen-heading{margin:3px 5px 3px}
-      .screen-heading h1{font-size:21px}
-      .screen-heading p{font-size:11px;margin:2px 0 0}
-      .home-heading{margin:6px 20px 0}
-      .hero-zone{top:132px;transform:scale(.72)}
-      .tool-row .secondary-button{min-height:36px;font-size:12px;padding:6px 4px}
-      .fleet-dock{height:64px}
-      .fleet-pick{min-height:46px}
-      .fleet-pick svg{width:46px;height:21px}
-      .placement-ready{margin-top:6px}
+    /* 按真实可视高度（含微信等内嵌浏览器）由 JS 添加：矮屏紧凑档与极矮档。 */
+    html.compact .screen{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+    html.compact .topbar{height:40px}
+    html.compact .icon-button{width:40px;height:40px;border-radius:13px}
+    html.compact .brand-mini{font-size:16px}
+    html.compact .brand-mark{width:34px;height:34px}
+    html.compact .brand-mark svg{width:23px;height:23px}
+    html.compact .screen-heading{margin:6px 5px 6px}
+    html.compact .screen-heading h1{font-size:23px}
+    html.compact .home-heading{margin:10px 20px 0}
+    html.compact .home-heading h1{font-size:31px}
+    html.compact .hero-zone{top:152px;transform:scale(.86);transform-origin:50% 18%}
+    html.compact .home-actions{bottom:calc(env(safe-area-inset-bottom,0px) + 9px)}
+    html.compact .turn-hud{height:48px;margin:2px 2px 4px}
+    html.compact .player-token{width:44px;height:44px;border-radius:15px}
+    html.compact .player-token svg{width:29px;height:29px}
+    html.compact .turn-copy strong{font-size:18px}
+    html.compact .turn-copy span{font-size:11px}
+    html.compact .turn-count{font-size:11px;padding:6px 9px}
+    html.compact .sea-tabs{height:40px;margin:0 auto 5px;border-radius:13px;padding:3px}
+    html.compact .sea-tab{min-height:32px;font-size:13px;border-radius:9px;gap:5px}
+    html.compact .sea-tab svg{width:16px;height:16px}
+    html.compact .battle-tip{height:24px;font-size:11px}
+    html.compact .battle-fleet{margin:2px auto 5px}
+    html.compact .fleet-status-title{margin:0 3px 3px;font-size:10px}
+    html.compact .fleet-status-list{padding:3px;gap:3px;border-radius:12px}
+    html.compact .fleet-status-item{height:42px;border-radius:8px}
+    html.compact .fleet-status-item svg{width:44px;height:20px}
+    html.compact .fire-button{min-height:48px;font-size:16px}
+    html.compact .battle-footnote{margin:4px 0 0;font-size:9px}
+    html.compact .placement-message{height:44px;margin:2px auto 0}
+    html.compact .fleet-dock{height:72px;padding:7px 7px 5px;margin-top:2px}
+    html.compact .fleet-pick{min-height:50px}
+    html.compact .fleet-pick svg{width:52px;height:24px}
+    html.compact .tool-row{margin-top:6px}
+    html.compact .tool-row .secondary-button{min-height:38px;border-radius:12px}
+    html.compact .placement-ready{margin-top:8px;min-height:52px;font-size:17px}
+    html.compact .result-content{padding-top:22px}
+    html.compact .result-fleet{height:252px}
+    html.compact .result-fleet .hero-flagship{top:46px;width:322px}
+    html.compact .result-stat{margin:-4px auto 14px;gap:16px}
+    html.compact .result-ribbon h1{font-size:26px}
+    html.compact .gate-wrap{padding-top:72px}
+    html.compact .gate-sign{padding:34px 22px 22px}
+    html.tiny .screen{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+    html.tiny .screen-heading{margin:3px 5px 3px}
+    html.tiny .screen-heading h1{font-size:21px}
+    html.tiny .screen-heading p{font-size:11px;margin:2px 0 0}
+    html.tiny .home-heading{margin:6px 20px 0}
+    html.tiny .hero-zone{top:132px;transform:scale(.72)}
+    html.tiny .tool-row .secondary-button{min-height:36px;font-size:12px;padding:6px 4px}
+    html.tiny .fleet-dock{height:64px}
+    html.tiny .fleet-pick{min-height:46px}
+    html.tiny .fleet-pick svg{width:46px;height:21px}
+    html.tiny .placement-ready{margin-top:6px}
+    /* 移动端（宽 <520）：棋盘吃掉剩余空间——flex 布局 + JS 把棋盘设为剩余空间的最大正方形。 */
+    @media (max-width:519.98px){
+      .placement-screen.active,.battle-screen.active{display:flex;flex-direction:column}
+      .board-wrap{position:relative;flex:1 1 0;min-height:96px;display:grid;place-items:center}
+      .board-wrap .board-frame{width:100%;height:auto;aspect-ratio:1/1;margin:0}
+      .board-grid,.ship-layer{width:auto;height:auto;right:3px;bottom:3px}
+      .board-grid{grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr)}
+      .cell{width:auto;height:auto}
+      .coord-x{width:auto;right:3px;grid-template-columns:repeat(10,1fr)}
+      .coord-y{height:auto;bottom:3px;grid-template-rows:repeat(10,1fr)}
+      .sea-tabs,.battle-fleet,.placement-message{width:100%}
+      .attack-mark{width:88%;height:88%}
+      .target-ring{width:150%;height:150%}
     }
     @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
     @keyframes screen-in{from{opacity:.85;transform:translateY(7px)}to{opacity:1;transform:none}}
@@ -406,7 +415,7 @@
     <section class="screen placement-screen" id="placement" data-screen="placement" aria-label="布船">
       <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><div class="brand-mini" id="placement-player">P1 布船</div><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
       <div class="screen-heading"><div><h1 tabindex="-1">摆好舰队，准备出海</h1><p>拖船入海，或点选格子预览位置</p></div><span class="round-badge" id="placed-count">0 / 5</span></div>
-      <div class="board-frame" id="placement-board" aria-label="P1 布船棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="placement-grid"></div><div class="ship-layer" id="placement-ships"></div></div></div>
+      <div class="board-wrap"><div class="board-frame" id="placement-board" aria-label="P1 布船棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="placement-grid"></div><div class="ship-layer" id="placement-ships"></div></div></div></div>
       <div class="placement-message"><div class="placement-copy" id="placement-copy" aria-live="polite">拖动舰船到海域，或点击格子预览</div><button class="confirm-place" id="confirm-place" disabled><svg><use href="#i-check"/></svg>确认位置</button></div>
       <div class="fleet-dock" id="fleet-dock" aria-label="舰队船坞，可拖船到棋盘"></div>
       <div class="tool-row"><button class="secondary-button" id="rotate-button"><svg><use href="#i-rotate"/></svg>旋转</button><button class="secondary-button" id="random-button"><svg><use href="#i-random"/></svg>随机布船</button><button class="secondary-button" id="reset-button"><svg><use href="#i-reset"/></svg>清空</button></div>
@@ -417,7 +426,7 @@
       <header class="topbar"><button class="icon-button nav-home" aria-label="返回首页"><svg><use href="#i-back"/></svg></button><span class="demo-chip" id="battle-mode-chip">演示战报</span><div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div></header>
       <div class="turn-hud"><div class="player-token"><svg><use href="#i-captain"/></svg></div><div class="turn-copy"><strong id="turn-player">P1，轮到你了</strong><span id="turn-subtitle">点选一格对方海域</span></div><div class="turn-count" id="turn-count">第 1 回合</div></div>
       <div class="sea-tabs" role="tablist" aria-label="海域切换"><button class="sea-tab active" id="enemy-tab" role="tab" aria-selected="true"><svg><use href="#i-crosshair"/></svg>对方海域</button><button class="sea-tab" id="own-tab" role="tab" aria-selected="false"><svg><use href="#i-eye"/></svg>己方海域</button></div>
-      <div class="board-frame" id="battle-frame" aria-label="战斗棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="battle-grid"></div><div class="ship-layer" id="battle-ships"></div></div><div class="fx-layer" id="battle-fx" aria-hidden="true"></div><div class="battle-banner" id="battle-banner" aria-hidden="true"></div></div>
+      <div class="board-wrap"><div class="board-frame" id="battle-frame" aria-label="战斗棋盘"><div class="board-inner"><div class="coord-x" aria-hidden="true"></div><div class="coord-y" aria-hidden="true"></div><div class="board-grid" id="battle-grid"></div><div class="ship-layer" id="battle-ships"></div></div><div class="fx-layer" id="battle-fx" aria-hidden="true"></div><div class="battle-banner" id="battle-banner" aria-hidden="true"></div></div></div>
       <div class="battle-tip" id="battle-tip"><svg><use href="#i-crosshair"/></svg><span>救生圈是瞄准点，确认后再攻击</span></div>
       <div class="battle-fleet"><div class="fleet-status-title"><span id="fleet-owner">对方舰队</span><span id="fleet-summary">公开状态 · 不显示位置</span></div><div class="fleet-status-list" id="battle-fleet-list"></div></div>
       <button class="primary-button fire-button" id="fire-button"><svg><use href="#i-crosshair"/></svg><span>选择攻击位置</span></button><p class="battle-footnote" id="battle-footnote">演示模式 · 使用标注的演示数据</p>
@@ -902,6 +911,42 @@
         const frame = $('#battle-frame'); if (frame) frame.classList.remove('impact', 'chain-impact');
         const banner = $('#battle-banner'); if (banner) { banner.classList.remove('show'); banner.innerHTML = ''; }
       }
+      /* 一屏适配：微信等内嵌浏览器里 CSS 视口单位可能偏大，一律以 innerHeight 为准。 */
+      function applySizeClasses() {
+        const root = document.documentElement;
+        const vh = window.innerHeight;
+        root.classList.toggle('compact', vh < 780);
+        root.classList.toggle('tiny', vh < 640);
+      }
+      function fitFixedContent(screen, selector, mode) {
+        const wrap = screen.querySelector(selector); if (!wrap) return;
+        const vh = window.innerHeight;
+        screen.style.height = vh + 'px';
+        screen.style.overflow = 'hidden';
+        wrap.style.transform = '';
+        const h = wrap.offsetHeight;
+        const scale = mode === 'center' ? Math.min(1, vh / h) : Math.min(1, (vh - wrap.getBoundingClientRect().top - 6) / h);
+        wrap.style.transformOrigin = mode === 'center' ? '50% 50%' : '50% 0';
+        if (scale < 1) wrap.style.transform = `scale(${scale.toFixed(4)})`;
+        screen.style.height = '';
+      }
+      function fitScreenToViewport() {
+        const screen = document.querySelector('.screen.active');
+        if (!screen) return;
+        const name = screen.dataset.screen;
+        if (name === 'handoff' || name === 'result') {
+          fitFixedContent(screen, name === 'handoff' ? '.gate-wrap' : '.result-content', name === 'handoff' ? 'center' : 'top');
+          return;
+        }
+        if (name !== 'placement' && name !== 'battle') return;
+        /* 移动端 flex 布局下，把棋盘设为剩余空间中的最大正方形（不超过设计上限 348px）。 */
+        const wrap = screen.querySelector('.board-wrap');
+        const frame = wrap ? wrap.querySelector('.board-frame') : null;
+        if (!wrap || !frame || window.innerWidth >= 520) return;
+        const size = Math.max(96, Math.min(348, wrap.clientWidth, wrap.clientHeight));
+        frame.style.width = size + 'px';
+        frame.style.height = size + 'px';
+      }
       function renderBattle() {
         if (!battle || !session || !session.fleets[battlePlayer]) return;
         const view = session.viewFor(battlePlayer);
@@ -1159,13 +1204,14 @@
         if (valid !== 'battle') clearBattleFx();
         if (valid === 'placement' && !fleet.length) resetPlacement();
         if (valid === 'battle' && !battle) resetBattleView();
-        if (valid === 'placement') requestAnimationFrame(renderPlacement);
+        if (valid === 'placement') requestAnimationFrame(() => { fitScreenToViewport(); renderPlacement(); });
         if (valid === 'battle') {
-          requestAnimationFrame(renderBattle);
+          requestAnimationFrame(() => { fitScreenToViewport(); renderBattle(); });
           if (soloMode && session?.phase === 'battle' && session.currentPlayer === 2 && !aiThinking) scheduleAiTurn();
         }
         if (valid === 'handoff') { if (session?.handoff) renderHandoff(); else if (!handoffLocked) go('home'); }
         if (valid === 'result') renderResult();
+        if (valid === 'handoff' || valid === 'result' || valid === 'home') requestAnimationFrame(fitScreenToViewport);
         window.scrollTo(0, 0);
       }
       window.addEventListener('hashchange', route);
@@ -1188,8 +1234,13 @@
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#help-backdrop').hidden) closeHelp(); });
       $('#help-placement').addEventListener('click', () => { startGame(); closeHelp(); });
       $('#help-battle').addEventListener('click', () => { startDemo(); closeHelp(); });
-      window.addEventListener('resize', () => { if ($('#placement').classList.contains('active')) renderPlacement(); if ($('#battle').classList.contains('active')) renderBattle(); });
-      resetPlacement(); resetBattleView(); route();
+      window.addEventListener('resize', () => {
+        applySizeClasses();
+        if ($('#placement').classList.contains('active')) { fitScreenToViewport(); renderPlacement(); }
+        if ($('#battle').classList.contains('active')) { fitScreenToViewport(); renderBattle(); }
+        if ($('#handoff').classList.contains('active') || $('#result').classList.contains('active')) fitScreenToViewport();
+      });
+      applySizeClasses(); resetPlacement(); resetBattleView(); route();
     })();
   </script>
 </body>
