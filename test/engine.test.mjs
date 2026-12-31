@@ -9,6 +9,7 @@ import {
   coord,
   fleetFromLayout,
   fromCoord,
+  generateRandomFleet,
   isFleetComplete,
   isShipSunk,
   statsFrom,
@@ -130,6 +131,17 @@ test('attack：拒绝越界、重复、非当前回合', () => {
   assert.equal(session.attack(1, { c: 0, r: 2 }).ok, false); // 重复攻击
 });
 
+test('attack：拒绝非整数与非有限坐标', () => {
+  const session = readySession();
+  const version = session.version;
+  assert.equal(session.attack(1, { c: NaN, r: 0 }).ok, false);
+  assert.equal(session.attack(1, { c: 0.5, r: 0 }).ok, false);
+  assert.equal(session.attack(1, { c: 0, r: Infinity }).ok, false);
+  assert.equal(session.attack(1, { c: 0, r: -0.5 }).ok, false);
+  assert.equal(session.attacks[1].size, 0);
+  assert.equal(session.version, version);
+});
+
 test('attack：过期版本被拒绝', () => {
   const session = readySession();
   const stale = session.version;
@@ -196,4 +208,64 @@ test('交接流程：布船→交接→战斗', () => {
 test('默认配置：相邻舰船允许', () => {
   const session = new GameSession();
   assert.equal(session.config.adjacentShipsAllowed, true);
+});
+
+test('placeFleet 执行相邻规则：adjacentShipsAllowed=false 拒绝相邻舰队', () => {
+  const session = new GameSession({ adjacentShipsAllowed: false });
+  const touching = fleetFromLayout([
+    { c: 0, r: 0, rot: 'h' }, // 航母 A1-E1
+    { c: 0, r: 1, rot: 'h' }, // 战列 A2-D2 与航母贴边
+    { c: 5, r: 5, rot: 'h' },
+    { c: 5, r: 7, rot: 'h' },
+    { c: 0, r: 9, rot: 'h' },
+  ]);
+  assert.equal(session.placeFleet(1, touching).ok, false);
+  const spaced = fleetFromLayout([
+    { c: 0, r: 0, rot: 'h' },
+    { c: 0, r: 2, rot: 'h' },
+    { c: 5, r: 5, rot: 'h' },
+    { c: 5, r: 7, rot: 'h' },
+    { c: 0, r: 9, rot: 'h' },
+  ]);
+  assert.equal(session.placeFleet(1, spaced).ok, true);
+});
+
+test('startBattle：双方布船后才可开战，且不经过交接页', () => {
+  const session = new GameSession();
+  assert.equal(session.startBattle().ok, false);
+  session.placeFleet(1, fleetFromLayout(P1_LAYOUT));
+  assert.equal(session.startBattle().ok, false);
+  session.placeFleet(2, fleetFromLayout(P2_LAYOUT));
+  assert.equal(session.startBattle(1).ok, true);
+  assert.equal(session.phase, 'battle');
+  assert.equal(session.currentPlayer, 1);
+  assert.equal(session.handoff, null);
+  assert.equal(session.startBattle(1).ok, false);
+});
+
+test('generateRandomFleet：完整、合法、可复现，失败不返回残缺舰队', () => {
+  const rng = (() => {
+    let state = 123;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 0x100000000;
+    };
+  })();
+  const fleet = generateRandomFleet({}, rng);
+  assert.equal(isFleetComplete(fleet), true);
+  const session = new GameSession();
+  assert.equal(session.placeFleet(1, fleet).ok, true);
+
+  const seeded = seed => () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  assert.deepEqual(generateRandomFleet({}, seeded(55)), generateRandomFleet({}, seeded(55)));
+  for (let i = 0; i < 100; i += 1) {
+    const generated = generateRandomFleet({ adjacentShipsAllowed: false }, seeded(1000 + i));
+    for (let s = 0; s < generated.length; s += 1) {
+      assert.equal(validatePlacement(generated.slice(0, s), generated[s].cells, { adjacentShipsAllowed: false }).valid, true);
+    }
+  }
+  assert.throws(() => generateRandomFleet({}, () => 0), /无法为.*生成合法位置/);
 });

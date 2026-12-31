@@ -76,6 +76,8 @@ export declare function isFleetComplete(fleet: readonly Ship[]): boolean;
  * 校验候选舰船格子是否合法。`others` 为棋盘上已放置的其它舰船（不含待校验舰船自身）。
  */
 export declare function validatePlacement(others: readonly Ship[], cells: readonly Cell[], config?: SessionConfig): PlacementCheck;
+/** 随机生成完整舰队；有界重试，失败时绝不返回残缺舰队。 */
+export declare function generateRandomFleet(config?: SessionConfig, rng?: () => number): Ship[];
 export interface AttackOutcome {
     ok: boolean;
     error?: string;
@@ -104,6 +106,11 @@ export declare class GameSession {
     viewFor(player: Player): PlayerView;
     /** 记录一名玩家布好的舰队。要求处于布船阶段、该玩家尚未布船、且舰队完整合法。 */
     placeFleet(player: Player, fleet: readonly Ship[]): {
+        ok: boolean;
+        error?: string;
+    };
+    /** 双方布船完成后直接开战；双人隐私交接仍使用 prepareHandoff / confirmHandoff。 */
+    startBattle(player?: Player): {
         ok: boolean;
         error?: string;
     };

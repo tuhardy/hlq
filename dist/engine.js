@@ -82,6 +82,26 @@ export function validatePlacement(others, cells, config = {}) {
     }
     return { valid: true };
 }
+/** 随机生成完整舰队；有界重试，失败时绝不返回残缺舰队。 */
+export function generateRandomFleet(config = {}, rng = Math.random) {
+    const fleet = [];
+    for (const spec of FLEET_TEMPLATE) {
+        let placed = false;
+        for (let attempt = 0; attempt < 400 && !placed; attempt += 1) {
+            const rot = rng() < 0.5 ? 'h' : 'v';
+            const c = Math.floor(rng() * BOARD_SIZE);
+            const r = Math.floor(rng() * BOARD_SIZE);
+            const cells = cellsFor(spec.len, c, r, rot);
+            if (validatePlacement(fleet, cells, config).valid) {
+                fleet.push({ ...spec, rot, cells });
+                placed = true;
+            }
+        }
+        if (!placed)
+            throw new Error(`无法为${spec.name}生成合法位置，请重试`);
+    }
+    return fleet;
+}
 /** 一局对战的状态容器 + 规则入口。 */
 export class GameSession {
     constructor(config = {}) {
@@ -140,7 +160,28 @@ export class GameSession {
                 seen.add(key);
             }
         }
+        if (this.config.adjacentShipsAllowed === false) {
+            for (let i = 0; i < fleet.length; i += 1) {
+                for (let j = i + 1; j < fleet.length; j += 1) {
+                    if (!validatePlacement([fleet[i]], fleet[j].cells, this.config).valid) {
+                        return { ok: false, error: '舰船之间需要留出间隔' };
+                    }
+                }
+            }
+        }
         this.fleets[player] = cloneFleet(fleet);
+        this.version += 1;
+        return { ok: true };
+    }
+    /** 双方布船完成后直接开战；双人隐私交接仍使用 prepareHandoff / confirmHandoff。 */
+    startBattle(player = 1) {
+        if (this.phase !== 'placement')
+            return { ok: false, error: '当前不能开始战斗' };
+        if (!this.fleets[1] || !this.fleets[2])
+            return { ok: false, error: '双方都完成布船后才能开战' };
+        this.phase = 'battle';
+        this.currentPlayer = player;
+        this.handoff = null;
         this.version += 1;
         return { ok: true };
     }
@@ -179,7 +220,8 @@ export class GameSession {
             return { ok: false, error: '当前不在战斗阶段' };
         if (this.currentPlayer !== player)
             return { ok: false, error: '还没轮到该玩家' };
-        if (cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+        if (!Number.isInteger(cell.c) || !Number.isInteger(cell.r) ||
+            cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
             return { ok: false, error: '坐标越界' };
         }
         const key = coord(cell.c, cell.r);

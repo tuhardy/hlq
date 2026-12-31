@@ -76,6 +76,8 @@
     .home-actions{position:absolute;z-index:5;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 17px);text-align:center}
     .home-actions .primary-button{font-size:19px;min-height:61px}
     .home-actions .quiet-button{color:#173f52;text-decoration:none;margin-top:7px;min-height:40px;padding:7px 14px;border:1px solid rgba(255,244,205,.65);border-radius:12px;background:rgba(255,232,177,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 7px rgba(91,54,28,.12)}
+    .home-actions .solo-button{width:100%;margin-top:9px;min-height:46px;background:linear-gradient(180deg,#f4fff4,#d9f2dc);border:2px solid rgba(255,255,255,.8);border-radius:16px;font-size:14px;box-shadow:inset 0 2px 0 #fff,0 5px 12px rgba(20,77,91,.18)}
+    .home-actions .solo-button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2}
     .prototype-note{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;color:#3b3025;margin-top:3px;padding:1px 6px;border-radius:5px;background:rgba(255,228,166,.82)}
     .floating-buoy{position:absolute;right:29px;top:322px;width:44px;height:44px;transform:rotate(12deg);filter:drop-shadow(0 7px 5px rgba(20,88,99,.18))}
 
@@ -283,7 +285,7 @@
         <div class="brand-mini"><span class="brand-mark"><svg><use href="#i-logo"/></svg></span><span>晴海舰队</span></div>
         <div class="top-actions"><button class="icon-button sound-toggle" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button><button class="icon-button help-toggle" aria-label="查看玩法"><svg><use href="#i-help"/></svg></button></div>
       </header>
-      <div class="home-heading"><h1>出海吧，船长！</h1><p>一部手机的欢乐双人海战</p></div>
+      <div class="home-heading"><h1>出海吧，船长！</h1><p>单人挑战，或一部手机双人海战</p></div>
       <div class="hero-zone" aria-label="玩具港湾中的航空母舰、战列舰和潜艇">
         <div class="support-ship one" id="home-support-one"></div>
         <div class="support-ship two" id="home-support-two"></div>
@@ -293,7 +295,7 @@
         <svg class="floating-buoy" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="19" fill="#fff4d0"/><circle cx="25" cy="25" r="14" fill="none" stroke="#f2ba45" stroke-width="8" stroke-dasharray="10 5"/><circle cx="25" cy="25" r="9" fill="#39b7ba"/><path d="M8 15 16 20m18 10 8 5M34 9l-4 10M15 31l-5 9" stroke="#fff8e2" stroke-width="3"/></svg>
       </div>
       <div class="home-pier"></div>
-      <div class="home-actions"><button class="primary-button" id="start-button"><svg><use href="#i-flag"/></svg>开始双人游戏</button><button class="quiet-button" id="demo-button">先看看实战演示</button><div class="prototype-note">高保真交互原型</div></div>
+      <div class="home-actions"><button class="primary-button" id="start-button"><svg><use href="#i-flag"/></svg>开始双人游戏</button><button class="secondary-button solo-button" id="solo-button"><svg><use href="#i-captain"/></svg>单人挑战 · 普通 AI</button><button class="quiet-button" id="demo-button">先看看实战演示</button><div class="prototype-note">高保真交互原型</div></div>
     </section>
 
     <section class="screen placement-screen" id="placement" data-screen="placement" aria-label="布船">
@@ -334,7 +336,8 @@
   </div>
 
   <script type="module">
-    import { COORD_LETTERS, FLEET_TEMPLATE, GameSession, cellsFor, coord, fleetFromLayout, isShipSunk, statsFrom, validatePlacement } from './dist/engine.js';
+    import { COORD_LETTERS, FLEET_TEMPLATE, GameSession, cellsFor, coord, fleetFromLayout, generateRandomFleet, isShipSunk, statsFrom, validatePlacement } from './dist/engine.js';
+    import { aiContextFromView, createAi } from './dist/ai.js';
     (() => {
       'use strict';
       const $ = (selector, root = document) => root.querySelector(selector);
@@ -347,6 +350,10 @@
       let handoffLocked = false;
       let session = null;
       let demoMode = false;
+      let soloMode = false;
+      let ai = null;
+      let aiThinking = false;
+      const gameTimers = new Set();
       let placementPlayer = 1;
       let battlePlayer = 1;
       let lastFocus;
@@ -371,6 +378,20 @@
         el.textContent = message;
         el.className = `toast show ${kind}`;
         toastTimer = setTimeout(() => { el.className = 'toast'; }, 1900);
+      }
+      function cancelGameTimers() {
+        gameTimers.forEach(timer => clearTimeout(timer));
+        gameTimers.clear();
+        aiThinking = false;
+      }
+      function scheduleGame(callback, delay) {
+        const owner = session;
+        const timer = setTimeout(() => {
+          gameTimers.delete(timer);
+          if (session === owner) callback();
+        }, delay);
+        gameTimers.add(timer);
+        return timer;
       }
 
       function shipSvg(type, length, label = '') {
@@ -438,8 +459,8 @@
         abortDrag();
         fleet = FLEET_TEMPLATE.map(ship => ({ ...ship, placed: false, cells: [], rot: 'h' }));
         selectedShip = 0; pending = null;
-        $('#placement-player').textContent = `P${placementPlayer} 布船`;
-        $('#placement-board').setAttribute('aria-label', `P${placementPlayer} 布船棋盘`);
+        $('#placement-player').textContent = soloMode ? '你的舰队' : `P${placementPlayer} 布船`;
+        $('#placement-board').setAttribute('aria-label', soloMode ? '你的布船棋盘' : `P${placementPlayer} 布船棋盘`);
         renderPlacement();
       }
       function validCells(ship, cells) {
@@ -597,7 +618,7 @@
         else copy.textContent = `${current.name} · ${current.rot === 'h' ? '横向' : '纵向'} · 拖入海域或点击格子`;
         const remaining = fleet.filter(ship => !ship.placed).length;
         const ready = $('#ready-button'); ready.disabled = remaining > 0;
-        ready.textContent = remaining ? `还差 ${remaining} 艘船` : placementPlayer === 1 ? '完成布船，交给 P2' : '完成布船，开始战斗';
+        ready.textContent = remaining ? `还差 ${remaining} 艘船` : soloMode || placementPlayer !== 1 ? '完成布船，开始战斗' : '完成布船，交给 P2';
       }
       function selectPending(c, r) {
         const ship = fleet[selectedShip];
@@ -606,20 +627,14 @@
         playTone(); renderPlacement();
       }
       function randomPlacement() {
-        fleet.forEach(ship => { ship.placed = false; ship.cells = []; });
-        fleet.forEach(ship => {
-          let placed = false;
-          for (let attempt = 0; attempt < 400 && !placed; attempt++) {
-            ship.rot = Math.random() > .5 ? 'h' : 'v';
-            const c = Math.floor(Math.random() * 10), r = Math.floor(Math.random() * 10);
-            const cells = cellsFor(ship.len, c, r, ship.rot);
-            if (validCells(ship, cells)) { ship.cells = cells; ship.placed = true; placed = true; }
-          }
-        });
-        pending = null;
-        selectedShip = fleet.findIndex(ship => !ship.placed);
-        if (selectedShip < 0) selectedShip = 0;
-        playTone(); renderPlacement(); toast('五艘舰船已随机就位');
+        try {
+          fleet = generateRandomFleet(session?.config ?? {}).map(ship => ({ ...ship, placed: true }));
+          pending = null;
+          selectedShip = 0;
+          playTone(); renderPlacement(); toast('五艘舰船已随机就位');
+        } catch (_) {
+          toast('随机布船未成功，请再试一次');
+        }
       }
 
       let battle;
@@ -630,12 +645,28 @@
         if (location.hash === `#${name}`) route(); else location.hash = name;
       }
       function startGame() {
-        session = new GameSession(); demoMode = false;
+        cancelGameTimers();
+        session = new GameSession(); demoMode = false; soloMode = false; ai = null;
         placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
         resetPlacement(); playTone(); go('placement');
       }
+      function startSolo() {
+        cancelGameTimers();
+        session = new GameSession(); demoMode = false; soloMode = true; ai = createAi('normal');
+        placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
+        try {
+          const placed = session.placeFleet(2, generateRandomFleet(session.config));
+          if (!placed.ok) throw new Error(placed.error);
+        } catch (_) {
+          session = null; soloMode = false; ai = null;
+          toast('AI 舰队部署失败，请再试一次'); go('home'); return;
+        }
+        resetPlacement(); playTone(); go('placement');
+      }
       function startDemo() {
+        cancelGameTimers();
         session = new GameSession();
+        soloMode = false; ai = null;
         session.placeFleet(1, fleetFromLayout([{ c: 1, r: 1, rot: 'h' }, { c: 8, r: 2, rot: 'v' }, { c: 2, r: 6, rot: 'h' }, { c: 5, r: 5, rot: 'v' }, { c: 1, r: 9, rot: 'h' }]));
         session.placeFleet(2, fleetFromLayout([{ c: 7, r: 0, rot: 'v' }, { c: 0, r: 2, rot: 'v' }, { c: 2, r: 7, rot: 'h' }, { c: 1, r: 6, rot: 'h' }, { c: 5, r: 4, rot: 'v' }]));
         session.attacks[1] = new Map([['B2', 'miss'], ['D7', 'hit'], ['F5', 'hit'], ['J9', 'miss'], ['A3', 'hit']]);
@@ -650,6 +681,11 @@
         if (!session || session.phase !== 'placement' || fleet.some(ship => !ship.placed)) return;
         const placed = session.placeFleet(placementPlayer, fleet);
         if (!placed.ok) { toast(placed.error); return; }
+        if (soloMode) {
+          const started = session.startBattle(1);
+          if (!started.ok) { toast(started.error); return; }
+          battlePlayer = 1; resetBattleView(); playTone(); go('battle'); return;
+        }
         const firstPlacement = placementPlayer === 1;
         session.prepareHandoff(firstPlacement
           ? { player: 2, next: 'placement', reason: 'placement' }
@@ -693,12 +729,17 @@
       function renderResult() {
         if (!session || session.winner === null) return;
         const winner = session.winner;
-        const stats = session.stats[winner];
-        $('#result-winner').textContent = `P${winner} 的舰队赢得了这片晴海`;
+        const stats = session.stats[soloMode ? 1 : winner];
+        $('#result-winner').textContent = soloMode
+          ? winner === 1 ? '你的舰队赢得了这片晴海' : '你的舰队被 AI 击沉，再整队出发吧'
+          : `P${winner} 的舰队赢得了这片晴海`;
         $('#result-attacks').textContent = stats.attacks;
         $('#result-hits').textContent = stats.hits;
         $('#result-sunk').textContent = stats.sunk;
-        $('#result-mode-chip').textContent = demoMode ? '演示结算' : '对局结算';
+        $('#result-mode-chip').textContent = demoMode ? '演示结算' : soloMode ? '单人挑战 · 普通 AI' : '对局结算';
+        const lost = soloMode && winner === 2;
+        $('.confetti').style.display = lost ? 'none' : '';
+        $('.result-ribbon h1').textContent = lost ? '下次一定！' : '漂亮的一战！';
       }
       function markSvg(kind, isNew) {
         if (kind === 'miss') return `<svg class="attack-mark${isNew ? ' new' : ''}" viewBox="0 0 32 32" aria-label="未命中"><path d="M9 20c-5-1-6-6-3-8 2-2 4 0 5 2-1-6 3-9 6-7 3 2 1 5 1 7 4-3 8-1 8 3 0 5-5 7-10 6" fill="#eafff6" stroke="#257b92" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="19" r="5" fill="#62cbd0" stroke="#fff" stroke-width="2"/><circle cx="7" cy="7" r="2" fill="#eafff6"/><circle cx="25" cy="8" r="2" fill="#eafff6"/></svg>`;
@@ -712,12 +753,15 @@
         if (!battle || !session || !session.fleets[battlePlayer]) return;
         const view = session.viewFor(battlePlayer);
         const enemy = battle.view === 'enemy';
+        const aiActive = soloMode && (aiThinking || (session.phase === 'battle' && session.currentPlayer === 2));
         $('#enemy-tab').classList.toggle('active', enemy); $('#own-tab').classList.toggle('active', !enemy);
         $('#enemy-tab').setAttribute('aria-selected', enemy); $('#own-tab').setAttribute('aria-selected', !enemy);
         $('#turn-count').textContent = `第 ${session.turn} 回合`;
-        $('#battle-mode-chip').textContent = demoMode ? '演示战报' : `P${battlePlayer} 对局`;
-        $('#battle-footnote').textContent = demoMode ? '演示模式 · 使用标注的演示数据' : '本地双人 · 仅显示当前玩家可见的信息';
-        $('#turn-player').textContent = session.phase === 'handoff' ? `P${battlePlayer}，未命中` : session.phase === 'result' ? `P${battlePlayer}，获胜` : `P${battlePlayer}，轮到你了`;
+        $('#battle-mode-chip').textContent = demoMode ? '演示战报' : soloMode ? '单人 · 普通 AI' : `P${battlePlayer} 对局`;
+        $('#battle-footnote').textContent = demoMode ? '演示模式 · 使用标注的演示数据' : soloMode ? 'AI 仅依据自己的公开战报决策' : '本地双人 · 仅显示当前玩家可见的信息';
+        $('#turn-player').textContent = soloMode
+          ? session.phase === 'result' ? (session.winner === 1 ? '你赢了' : '你输了') : aiActive ? 'AI 的回合' : '轮到你'
+          : session.phase === 'handoff' ? `P${battlePlayer}，未命中` : session.phase === 'result' ? `P${battlePlayer}，获胜` : `P${battlePlayer}，轮到你了`;
         const grid = $('#battle-grid');
         $$('.cell', grid).forEach(cell => {
           const c = Number(cell.dataset.c), r = Number(cell.dataset.r), key = coord(c, r);
@@ -729,7 +773,7 @@
             if (battle.selected && battle.selected.c === c && battle.selected.r === r && !mark) cell.innerHTML += targetSvg();
           } else {
             const mark = view.incoming.get(key);
-            if (mark) { cell.innerHTML = markSvg(mark, false); cell.classList.add('attacked'); }
+            if (mark) { cell.innerHTML = markSvg(mark, battle.last === key); cell.classList.add('attacked'); }
             cell.setAttribute('aria-label', `己方海域 ${key}${mark ? '，' + (mark === 'miss' ? '对方未命中' : mark === 'sunk' ? '舰船被击沉' : '被命中') : ''}`);
           }
         });
@@ -744,34 +788,83 @@
           return `<div class="fleet-status-item${sunk ? ' sunk' : ''}">${shipSvg(ship.type, ship.len)}<span>${ship.short}</span></div>`;
         }).join('');
         const fire = $('#fire-button');
-        const canFire = session.phase === 'battle' && session.currentPlayer === battlePlayer && enemy && battle.selected && !view.attacks.get(coord(battle.selected.c, battle.selected.r));
+        const canFire = !aiThinking && session.phase === 'battle' && session.currentPlayer === battlePlayer && enemy && battle.selected && !view.attacks.get(coord(battle.selected.c, battle.selected.r));
         fire.disabled = !canFire;
-        $('span', fire).textContent = canFire ? `攻击 ${coord(battle.selected.c, battle.selected.r)}` : session.phase === 'handoff' ? '等待交接手机' : session.phase === 'result' ? '战斗结束' : enemy ? '选择攻击位置' : '切换到对方海域攻击';
-        $('#turn-subtitle').textContent = session.phase === 'handoff' ? '正在准备隐私交接' : session.phase === 'result' ? '对方舰队已全部击沉' : enemy ? '点选一格对方海域' : '这里只显示己方舰船与公开战报';
-        $('#battle-tip span').textContent = session.phase === 'handoff' ? '未命中，请把手机交给下一位船长' : session.phase === 'result' ? '战斗结束，正在前往结算' : enemy ? (battle.selected ? `已瞄准 ${coord(battle.selected.c, battle.selected.r)}，点击按钮确认` : '选择新的攻击位置') : '己方舰船仅本人可见';
+        $('span', fire).textContent = aiActive ? 'AI 瞄准中…' : canFire ? `攻击 ${coord(battle.selected.c, battle.selected.r)}` : session.phase === 'handoff' ? '等待交接手机' : session.phase === 'result' ? '战斗结束' : enemy ? '选择攻击位置' : '切换到对方海域攻击';
+        $('#turn-subtitle').textContent = aiActive ? 'AI 正在根据公开战报选择目标' : session.phase === 'handoff' ? '正在准备隐私交接' : session.phase === 'result' ? '战斗已经结束' : enemy ? '点选一格对方海域' : '这里只显示己方舰船与公开战报';
+        $('#battle-tip span').textContent = aiActive ? '注意己方海域，AI 命中后会继续攻击' : session.phase === 'handoff' ? '未命中，请把手机交给下一位船长' : session.phase === 'result' ? '战斗结束，正在前往结算' : enemy ? (battle.selected ? `已瞄准 ${coord(battle.selected.c, battle.selected.r)}，点击按钮确认` : '选择新的攻击位置') : '己方舰船仅本人可见';
+      }
+      function resumeSoloAfterMiss() {
+        if (!soloMode || session?.phase !== 'handoff' || session.handoff?.reason !== 'miss') return false;
+        session.confirmHandoff();
+        return session.phase === 'battle' && session.handoff === null;
+      }
+      function scheduleAiTurn(delay = 700) {
+        if (!soloMode || !ai || aiThinking || !battle || !session || session.phase !== 'battle' || session.currentPlayer !== 2) return;
+        aiThinking = true;
+        battle.view = 'own'; battle.selected = null;
+        renderBattle();
+        scheduleGame(performAiTurn, delay);
+      }
+      function performAiTurn() {
+        if (!soloMode || !ai || !aiThinking || !session || session.phase !== 'battle' || session.currentPlayer !== 2 || location.hash !== '#battle') return;
+        const cell = ai.nextMove(aiContextFromView(session.viewFor(2)));
+        if (!cell) {
+          aiThinking = false; toast('AI 没有可用的攻击目标，请重新开始'); renderBattle(); return;
+        }
+        const attack = session.attack(2, cell, session.version);
+        if (!attack.ok || !attack.result || !attack.key) {
+          aiThinking = false; toast(attack.error || 'AI 攻击未能结算，请重新开始'); renderBattle(); return;
+        }
+        ai.onResult(attack.key, attack.result);
+        battle.view = 'own'; battle.selected = null; battle.last = attack.key;
+        playTone(attack.result === 'miss' ? 'miss' : 'hit');
+        if (attack.result === 'sunk') toast(`AI 击沉了你的${attack.shipName}`, 'hit');
+        else if (attack.result === 'hit') toast('AI 命中了你的舰队，它将继续攻击', 'hit');
+        else toast('AI 未命中，马上轮到你', 'miss');
+        aiThinking = false;
+        if (attack.won) {
+          scheduleGame(() => { if (session?.phase === 'result') go('result'); }, 1100);
+        } else if (attack.result !== 'miss') {
+          // 命中或击沉非最终舰船都会继续 AI 回合（引擎只在未命中时换人）
+          scheduleAiTurn(650);
+        } else if (resumeSoloAfterMiss()) {
+          scheduleGame(() => {
+            if (soloMode && session?.phase === 'battle' && session.currentPlayer === 1) {
+              battle.view = 'enemy'; battle.last = null; renderBattle();
+            }
+          }, 500);
+        }
+        renderBattle();
+        const key = attack.key;
+        scheduleGame(() => { if (battle?.last === key) battle.last = null; }, 650);
       }
       function fire() {
-        if (!battle?.selected || battle.view !== 'enemy' || !session) return;
+        if (!battle?.selected || battle.view !== 'enemy' || !session || aiThinking || session.phase !== 'battle' || session.currentPlayer !== battlePlayer) return;
         const { c, r } = battle.selected;
         const key = coord(c, r);
-        const attack = session.attack(battlePlayer, { c, r });
+        const attack = session.attack(battlePlayer, { c, r }, session.version);
         if (attack.error) { toast(attack.error); renderBattle(); return; }
         battle.last = key;
         playTone(attack.result === 'miss' ? 'miss' : 'hit');
         if (attack.result === 'sunk') toast(`击沉！对方${attack.shipName}沉没`, 'hit');
         else if (attack.result === 'hit') toast('命中！继续选择目标', 'hit');
-        else toast('水花！未命中，准备交接', 'miss');
+        else toast(soloMode ? '水花！未命中，AI 即将行动' : '水花！未命中，准备交接', 'miss');
         if (attack.won) {
-          setTimeout(() => { if (session?.phase === 'result') go('result'); }, 1100);
+          scheduleGame(() => { if (session?.phase === 'result') go('result'); }, 1100);
         } else if (attack.result === 'miss') {
-          setTimeout(() => {
-            if (session?.phase === 'handoff' && session.handoff?.reason === 'miss' && location.hash === '#battle') {
-              handoffLocked = true; go('handoff');
-            }
-          }, 1250);
+          if (soloMode) {
+            if (resumeSoloAfterMiss()) { battle.selected = null; scheduleAiTurn(); }
+          } else {
+            scheduleGame(() => {
+              if (session?.phase === 'handoff' && session.handoff?.reason === 'miss' && location.hash === '#battle') {
+                handoffLocked = true; go('handoff');
+              }
+            }, 1250);
+          }
         } else battle.selected = null;
         renderBattle();
-        setTimeout(() => { if (battle) battle.last = null; }, 650);
+        scheduleGame(() => { if (battle?.last === key) battle.last = null; }, 650);
       }
 
       function buildGrid(id, clickHandler) {
@@ -790,6 +883,9 @@
       buildGrid('#placement-grid', selectPending);
       buildGrid('#battle-grid', (c, r) => {
         if (!session || battle.view !== 'enemy') { toast('己方海域用于查看舰队状态'); return; }
+        if (aiThinking || session.phase !== 'battle' || session.currentPlayer !== battlePlayer) {
+          toast(soloMode && session.currentPlayer === 2 ? 'AI 正在瞄准，请稍候' : '当前还不能选择攻击位置'); return;
+        }
         const view = session.viewFor(battlePlayer);
         const key = coord(c, r);
         if (view.attacks.has(key)) { toast('这格已有战报，换一格试试'); return; }
@@ -849,23 +945,28 @@
         const name = location.hash.replace('#', '') || 'home';
         const valid = ['home','placement','battle','handoff','result'].includes(name) ? name : 'home';
         if (valid !== 'home' && !session) { go('home'); return; }
+        if (valid === 'home' || valid === 'placement' || valid === 'handoff') cancelGameTimers();
         $$('.screen').forEach(screen => screen.classList.toggle('active', screen.dataset.screen === valid));
         if (valid !== 'placement') abortDrag();
         closeHelp();
         if (valid === 'placement' && !fleet.length) resetPlacement();
         if (valid === 'battle' && !battle) resetBattleView();
         if (valid === 'placement') requestAnimationFrame(renderPlacement);
-        if (valid === 'battle') requestAnimationFrame(renderBattle);
+        if (valid === 'battle') {
+          requestAnimationFrame(renderBattle);
+          if (soloMode && session?.phase === 'battle' && session.currentPlayer === 2 && !aiThinking) scheduleAiTurn();
+        }
         if (valid === 'handoff') { if (session?.handoff) renderHandoff(); else if (!handoffLocked) go('home'); }
         if (valid === 'result') renderResult();
         window.scrollTo(0, 0);
       }
       window.addEventListener('hashchange', route);
       $('#start-button').addEventListener('click', startGame);
+      $('#solo-button').addEventListener('click', startSolo);
       $('#demo-button').addEventListener('click', startDemo);
-      $$('.nav-home').forEach(button => button.addEventListener('click', () => { playTone(); go('home'); }));
+      $$('.nav-home').forEach(button => button.addEventListener('click', () => { cancelGameTimers(); playTone(); go('home'); }));
       $('#handoff-confirm').addEventListener('click', confirmHandoff);
-      $('#rematch-button').addEventListener('click', startGame);
+      $('#rematch-button').addEventListener('click', () => { if (soloMode) startSolo(); else startGame(); });
 
       function syncSound() {
         $$('.sound-toggle').forEach(button => { button.setAttribute('aria-label', soundOn ? '关闭音效' : '打开音效'); button.innerHTML = icon(soundOn ? 'i-sound' : 'i-mute'); });
