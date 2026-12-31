@@ -269,3 +269,46 @@ test('generateRandomFleet：完整、合法、可复现，失败不返回残缺�
   }
   assert.throws(() => generateRandomFleet({}, () => 0), /无法为.*生成合法位置/);
 });
+
+test('viewFor：只在舰船被击沉后公开其坐标，未击沉舰船绝不泄露', () => {
+  const session = readySession();
+  const before = session.viewFor(1).enemyFleet;
+  const p2Cruiser = before.find((ship) => ship.type === 'cruiser');
+  assert.equal(p2Cruiser.sunk, false);
+  assert.equal(p2Cruiser.cells, undefined);
+  assert.equal(p2Cruiser.rot, undefined);
+  // P1 依次命中并击沉 P2 的巡洋舰（G7..I7）
+  ['G7', 'H7', 'I7'].forEach((key) => session.attack(1, fromCoord(key)));
+  const after = session.viewFor(1).enemyFleet;
+  const sunkCruiser = after.find((ship) => ship.type === 'cruiser');
+  assert.equal(sunkCruiser.sunk, true);
+  assert.deepEqual(sunkCruiser.cells, [{ c: 6, r: 6 }, { c: 7, r: 6 }, { c: 8, r: 6 }]);
+  assert.equal(sunkCruiser.rot, 'h');
+  // 尚未击沉的舰船仍然没有坐标
+  const alive = after.find((ship) => ship.type === 'battleship');
+  assert.equal(alive.sunk, false);
+  assert.equal(alive.cells, undefined);
+  // 公开的坐标是副本，修改不会污染会话
+  sunkCruiser.cells[0].c = 9;
+  assert.deepEqual(session.viewFor(1).enemyFleet.find((ship) => ship.type === 'cruiser').cells[0], { c: 6, r: 6 });
+});
+
+test('attack：击沉结果携带被击沉舰船的公开信息，普通命中与未命中不携带', () => {
+  const session = readySession();
+  ['G7', 'H7'].forEach((key) => session.attack(1, fromCoord(key)));
+  const outcome = session.attack(1, fromCoord('I7'));
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.result, 'sunk');
+  assert.equal(outcome.shipName, '巡洋舰');
+  assert.equal(outcome.type, 'cruiser');
+  assert.equal(outcome.rot, 'h');
+  assert.deepEqual(outcome.cells, [{ c: 6, r: 6 }, { c: 7, r: 6 }, { c: 8, r: 6 }]);
+  // 命中继续攻击，普通命中不携带坐标
+  const hit = session.attack(1, fromCoord('E5'));
+  assert.equal(hit.result, 'hit');
+  assert.equal(hit.cells, undefined);
+  // 未命中也不携带（C1 是 P2 海域的空格，未命中后换人）
+  const miss = session.attack(1, fromCoord('C1'));
+  assert.equal(miss.result, 'miss');
+  assert.equal(miss.cells, undefined);
+});

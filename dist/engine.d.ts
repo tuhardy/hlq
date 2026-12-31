@@ -37,13 +37,17 @@ export interface Handoff {
     next: 'placement' | 'battle';
     reason: 'placement' | 'start' | 'miss';
 }
-/** 对手舰队在己方视角下的可见信息：只含类型与是否击沉，绝不含坐标。 */
+/** 对手舰队在己方视角下的可见信息；坐标只在舰船被击沉后公开，未击沉的舰船绝不包含坐标。 */
 export interface EnemyShipSummary {
     type: ShipType;
     name: string;
     short: string;
     len: number;
     sunk: boolean;
+    /** 仅在 sunk 为 true 时存在。 */
+    rot?: Orientation;
+    /** 仅在 sunk 为 true 时存在。 */
+    cells?: Cell[];
 }
 export interface PlayerView {
     player: Player;
@@ -87,6 +91,10 @@ export interface AttackOutcome {
     shipName?: string;
     won?: boolean;
     nextPlayer?: Player;
+    /** 击沉时返回被击沉舰船的公开信息；普通命中与未命中不返回。 */
+    type?: ShipType;
+    rot?: Orientation;
+    cells?: Cell[];
 }
 /** 一局对战的状态容器 + 规则入口。 */
 export declare class GameSession {

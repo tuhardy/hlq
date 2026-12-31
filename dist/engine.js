@@ -129,13 +129,19 @@ export class GameSession {
         return {
             player,
             ownFleet: cloneFleet(own),
-            enemyFleet: enemy.map((ship) => ({
-                type: ship.type,
-                name: ship.name,
-                short: ship.short,
-                len: ship.len,
-                sunk: isShipSunk(ship, outgoing),
-            })),
+            enemyFleet: enemy.map((ship) => {
+                const sunk = isShipSunk(ship, outgoing);
+                return {
+                    type: ship.type,
+                    name: ship.name,
+                    short: ship.short,
+                    len: ship.len,
+                    sunk,
+                    ...(sunk
+                        ? { rot: ship.rot, cells: ship.cells.map((cell) => ({ ...cell })) }
+                        : {}),
+                };
+            }),
             attacks: new Map(outgoing),
             incoming: new Map(this.attacks[opponent]),
         };
@@ -233,10 +239,18 @@ export class GameSession {
         const target = enemyFleet.find((ship) => ship.cells.some((sc) => sc.c === cell.c && sc.r === cell.r));
         let result = 'miss';
         let shipName = '';
+        let sunkType;
+        let sunkRot;
+        let sunkCells;
         if (target) {
             attacks.set(key, 'hit');
             result = isShipSunk(target, attacks) ? 'sunk' : 'hit';
             shipName = target.name;
+            if (result === 'sunk') {
+                sunkType = target.type;
+                sunkRot = target.rot;
+                sunkCells = target.cells.map((cell) => ({ ...cell }));
+            }
         }
         attacks.set(key, result);
         this.stats[player] = statsFrom(attacks);
@@ -253,6 +267,9 @@ export class GameSession {
             this.phase = 'handoff';
         }
         this.version += 1;
-        return { ok: true, result, key, cell, shipName, won, nextPlayer: this.currentPlayer };
+        return {
+            ok: true, result, key, cell, shipName, won, nextPlayer: this.currentPlayer,
+            ...(sunkType ? { type: sunkType, rot: sunkRot, cells: sunkCells } : {}),
+        };
     }
 }

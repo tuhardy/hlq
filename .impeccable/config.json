@@ -6,20 +6,35 @@
       {
         "rule": "dark-glow",
         "value": "*",
-        "files": ["index.html"],
+        "files": [
+          "index.html"
+        ],
         "reason": "Reviewed: the soft-3D toy harbor uses purposeful contact shadows and upper-left lighting for physical objects, not zero-offset neon glows."
       },
       {
         "rule": "side-tab",
         "value": "*",
-        "files": ["index.html"],
+        "files": [
+          "index.html"
+        ],
         "reason": "Reviewed: inset top and bottom highlights represent physical button, dock and board thickness, not status accent borders."
       },
       {
         "rule": "nested-cards",
         "value": "*",
-        "files": ["index.html"],
+        "files": [
+          "index.html"
+        ],
         "reason": "Reviewed: detections refer to the physical fleet dock and desktop phone scene, not nested informational cards."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "fx-options.html"
+        ],
+        "createdAt": "2026-12-31T09:01:53.253Z",
+        "reason": "Agent: same physical toy-thickness inset highlight/shade already exempted for index.html in this project's detector config; fx-options.html is a sibling preview page in the same visual world"
       }
     ]
   }
