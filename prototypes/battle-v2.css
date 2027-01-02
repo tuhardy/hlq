@@ -1,0 +1,126 @@
+/* 战斗页原型 v2：扁平对抗配色 + 无大炮攻击表现。尺寸在进入时算一次，对局中不缩放。 */
+@font-face{font-family:Nunito;src:url('../assets/fonts/nunito-latin.woff2') format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:NotoSea;src:url('../assets/fonts/noto-sans-sc-700.woff2') format('woff2');font-weight:700;font-display:swap}
+
+/* ---------- 配色 ----------
+   --me / --foe：双方主色（边框、舰队图标、比分、准星、弹道）
+   --bg-me / --bg-foe：我的回合 / 对方回合的整屏背景
+   --grid-me / --grid-foe：双方格子底色（深色，靠色相区分归属） */
+.stage[data-palette="rb"]{--me:#e5553f;--me-soft:#ffb3a3;--foe:#2f9fd3;--foe-soft:#a8def5;--bg-me:#eb927d;--bg-foe:#63b4d6;--grid-me:#5b3533;--grid-foe:#2c4f63;--line-me:#7a4743;--line-foe:#3c6a82}
+/* 夜战：深色背景，红蓝发光边框 */
+.stage[data-palette="nt"]{--me:#ff5a4a;--me-soft:#ffb0a6;--foe:#3fb2ff;--foe-soft:#a9dcff;--bg-me:#3a2230;--bg-foe:#1b2c44;--grid-me:#4a2a33;--grid-foe:#1f3650;--line-me:#2a1820;--line-foe:#142234}
+.stage[data-palette="nt"] .proto-bar{color:rgba(255,255,255,.6)}
+.stage[data-palette="nt"] .proto-bar button,.stage[data-palette="nt"] .proto-bar select{background:rgba(255,255,255,.15);color:#fff}
+.stage[data-palette="nt"] .proto-bar button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.stage[data-palette="nt"] .sea.dim{opacity:.55}
+:root{--cell:32px;--cols:10;--rows:10;--frame:4px;--mid:64px;--gap:8px;--ink:#1c2a33}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#333;color:var(--ink);font-family:Nunito,NotoSea,"Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button,select{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg{display:block}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- 舞台：纯色背景，按回合切换 ---------- */
+.stage{position:relative;max-width:430px;height:100vh;height:100svh;margin:0 auto;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap);padding:calc(env(safe-area-inset-top,0px) + 30px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--bg-me);transition:background-color .45s ease}
+.stage[data-turn="ai"]{background:var(--bg-foe)}
+
+/* ---------- 棋盘：圆角细边框 + 深色圆角方格，无木框、无坐标 ---------- */
+.sea{position:relative;flex:none;transition:opacity .35s ease,filter .35s ease}
+.sea.enemy{--owner:var(--foe);--grid:var(--grid-foe);--line:var(--line-foe)}
+.sea.own{--owner:var(--me);--grid:var(--grid-me);--line:var(--line-me)}
+.sea.dim{opacity:.45;filter:saturate(.6)}
+.frame{position:relative;padding:var(--frame);border-radius:12px;background:var(--owner);box-shadow:0 4px 0 rgba(0,0,0,.12);transition:box-shadow .35s ease}
+.sea.active .frame{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 22px 4px color-mix(in srgb,var(--owner) 70%,#fff),0 4px 0 rgba(0,0,0,.12)}
+.frame.impact{animation:board-impact .22s linear}
+.frame.chain-impact{animation:board-impact .25s .05s linear,board-impact-small .2s .36s linear}
+.inner{position:relative;width:calc(var(--cell) * var(--cols));height:calc(var(--cell) * var(--rows));border-radius:8px;overflow:hidden;background:var(--line)}
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell))}
+.cell{position:relative;display:grid;place-items:center;width:var(--cell);height:var(--cell)}
+.cell:before{content:"";position:absolute;inset:max(1px,calc(var(--cell) * .05));border-radius:calc(var(--cell) * .12);background:var(--grid);transition:background-color .15s}
+.cell > *{position:relative}
+.sea.enemy.active .cell:not(.done):hover:before{background:color-mix(in srgb,var(--grid) 70%,#fff)}
+.sea.enemy .cell.done,.sea.own .cell{cursor:default}
+.cell.sunk:before{background:color-mix(in srgb,var(--grid) 80%,#000)}
+.cell.locked:before{background:color-mix(in srgb,var(--grid) 60%,var(--attacker))}
+.cell .attack-mark{width:72%;height:72%}
+.miss-x{width:46%;height:46%;stroke:#9aa8b0;stroke-width:5;stroke-linecap:round;fill:none}
+.miss-x.new{animation:mark-pop .4s cubic-bezier(.16,.8,.28,1)}
+.cell.nudge{animation:nudge .25s linear}
+.ships{position:absolute;inset:0;z-index:4;pointer-events:none}
+.placed-ship{transition:opacity .4s}
+.placed-ship.revealed{opacity:.75}
+.fx-layer{inset:var(--frame)}
+
+/* 浮字：扁平胶囊，颜色跟攻击方 */
+.float-msg{position:absolute;z-index:30;left:50%;top:50%;padding:6px 14px;border-radius:999px;background:#fff;color:var(--ink);font-family:NotoSea,sans-serif;font-size:15px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.15);pointer-events:none;animation:msg-pop 1.3s cubic-bezier(.16,1,.3,1) both}
+.float-msg.me{background:var(--me);color:#fff}
+.float-msg.foe{background:var(--foe);color:#fff}
+.float-msg.plain{background:rgba(255,255,255,.92);color:#56636b}
+
+/* ---------- 中间栏：贴边半圆（退出、比分）+ 双方舰队 ---------- */
+.mid{position:relative;flex:none;align-self:stretch;margin:0 -12px;height:var(--mid);display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:6px}
+.tab{height:58px;display:grid;place-items:center;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.12);font-size:11px;font-weight:900;line-height:1.1;text-align:center;color:var(--ink)}
+.tab.left{border-radius:0 29px 29px 0;padding-right:4px}
+.tab.right{border-radius:29px 0 0 29px;padding-left:4px}
+.tab b{display:block;font-size:15px;font-weight:900}
+.tab .foe{color:var(--foe)}
+.tab .me{color:var(--me)}
+.tab hr{width:18px;margin:2px auto;border:0;border-top:2px solid #e3e6e8}
+.center{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px}
+.fleet{display:flex;align-items:center;gap:5px;height:13px;max-width:100%}
+.mini{height:100%;width:calc(13px * var(--len));flex:none}
+.mini svg{width:100%;height:100%;overflow:visible}
+.fleet.foe .mini{color:var(--foe)}
+.fleet.me .mini{color:var(--me)}
+.mini.wrecked{color:#2b3036!important}
+.mini.wrecked.just{animation:mini-sink .6s ease}
+
+/* 回合横幅：攻击方颜色，从屏幕边缘滑过中间栏，不挡点击 */
+.turn-banner{position:absolute;left:0;right:0;top:50%;z-index:40;height:46px;margin-top:-23px;display:grid;place-items:center;font-family:NotoSea,sans-serif;font-size:20px;color:#fff;letter-spacing:.08em;pointer-events:none;background:var(--c);box-shadow:0 4px 0 rgba(0,0,0,.14);animation:banner 1s cubic-bezier(.2,.8,.2,1) both}
+.turn-banner small{display:block;font-family:Nunito,NotoSea,sans-serif;font-size:11px;letter-spacing:0;opacity:.9;margin-top:-2px;text-align:center}
+
+/* ---------- 攻击层：整屏 SVG，画发射点与弹道 ---------- */
+.fx-stage{position:absolute;inset:0;width:100%;height:100%;z-index:35;pointer-events:none;overflow:visible}
+.pad-body{transform-box:fill-box;transform-origin:center;animation:pad-in .28s cubic-bezier(.3,1.6,.5,1) both}
+.pad-core{animation:pad-charge .14s ease-in-out infinite alternate}
+.pad-body.fired{animation:pad-out .4s ease-in both}
+.burst{transform-box:fill-box;transform-origin:center;animation:burst .35s ease-out both}
+.flame{transform-origin:0 11px;animation:flame .08s ease-in-out infinite alternate}
+.reticle{position:absolute;z-index:7;inset:-18%;pointer-events:none;color:var(--attacker);animation:reticle .22s cubic-bezier(.3,1.4,.5,1) both}
+.reticle svg{width:100%;height:100%}
+
+/* ---------- 结算 ---------- */
+.result{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(20,28,34,.35);animation:fade-in .3s ease both}
+.card{width:min(300px,86%);padding:20px 18px 16px;border-radius:22px;background:#fff;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.card h2{margin:0 0 4px;font-family:NotoSea,sans-serif;font-size:24px;color:var(--c)}
+.card p{margin:0 0 14px;font-size:12px;font-weight:800;opacity:.6}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stats div{padding:8px 6px;border-radius:14px;background:#f1f3f4;font-size:11px;font-weight:800}
+.stats strong{display:block;font-size:18px}
+.actions{display:flex;gap:8px}
+.actions button{flex:1;height:44px;border-radius:14px;font-weight:900;font-size:14px}
+.btn-main{background:var(--me);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.btn-sub{background:#f1f3f4}
+
+/* ---------- 原型切换条（不属于设计） ---------- */
+.proto-bar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 4px);left:8px;right:8px;z-index:70;display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:rgba(0,0,0,.55)}
+.proto-bar button,.proto-bar select{height:20px;padding:0 7px;border-radius:10px;background:rgba(255,255,255,.55);font-size:10px;font-weight:800}
+.proto-bar button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.proto-bar #size-info{margin-left:auto;opacity:.8}
+
+@keyframes board-impact{0%,100%{transform:translate(0,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(1px,1px)}}
+@keyframes board-impact-small{0%,100%{transform:translate(0,0)}35%{transform:translate(2px,1px)}70%{transform:translate(-1px,-1px)}}
+@keyframes msg-pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}25%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.98)}}
+@keyframes nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-3px)}70%{transform:translateX(3px)}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes banner{0%{transform:translateX(-100%)}22%,78%{transform:translateX(0)}100%{transform:translateX(100%)}}
+@keyframes reticle{0%{transform:scale(1.7) rotate(-45deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes pad-in{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes pad-charge{from{opacity:.35}to{opacity:1}}
+@keyframes pad-out{0%{transform:scale(1.15);opacity:1}100%{transform:scale(.4);opacity:0}}
+@keyframes burst{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes flame{from{transform:scaleY(.8)}to{transform:scaleY(1.15)}}
+@keyframes mini-sink{0%{transform:translateY(0)}40%{transform:translateY(3px) rotate(-6deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

@@ -1,0 +1,39 @@
+/* 由 ../index.html 抽取的舰船、战报标记、特效样式（与正式页一致，勿手改）。 */
+    .placed-ship{position:absolute;filter:drop-shadow(0 3px 2px rgba(10,74,88,.24));transform-origin:0 0}
+    .placed-ship svg{position:relative;width:100%;height:100%;overflow:visible}
+    .target-ring{position:absolute;width:42px;height:42px;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(17,77,89,.28));animation:target-in .35s cubic-bezier(.2,.9,.3,1)}
+    .attack-mark{width:28px;height:28px;z-index:6;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(15,73,88,.2))}
+    .attack-mark.new{animation:mark-pop .55s cubic-bezier(.16,.8,.28,1)}
+    /* Battle effects: shell impact, chain sinking, wreck reveal, result banner. */
+    .fx-layer{position:absolute;inset:7px;z-index:12;overflow:visible;pointer-events:none}
+    .fx{position:absolute;left:var(--x);top:var(--y);width:0;height:0;pointer-events:none}
+    .shell{position:absolute;left:-3px;top:-3px;width:7px;height:14px;border-radius:5px;background:linear-gradient(180deg,#fff5bd,#e99035 60%,#713e2e);box-shadow:0 10px 8px rgba(255,230,137,.3);animation:shell-in .18s cubic-bezier(.5,0,.9,.5) both,shell-vanish .18s .22s ease-out both}
+    .blast{position:absolute;left:-44px;top:-44px;width:88px;height:88px;overflow:visible;animation:blast-out .48s cubic-bezier(.1,.7,.25,1) both}
+    .blast.small{left:-34px;top:-34px;width:68px;height:68px;animation-duration:.38s}
+    .impact-ring{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border:3px solid #fff0b0;border-radius:50%;animation:ring-out .48s ease-out both}
+    .spark{position:absolute;left:-2px;top:-2px;width:5px;height:9px;border-radius:4px;background:#ffe189;box-shadow:0 2px 2px rgba(105,55,26,.2);animation:spark-out .48s cubic-bezier(.1,.65,.2,1) both;transform:rotate(var(--angle))}
+    .water-plume{position:absolute;left:-32px;top:-40px;width:64px;height:80px;overflow:visible;animation:water-out .6s ease-out both}
+    .bubble{position:absolute;z-index:7;border:1.5px solid rgba(224,255,239,.72);border-radius:50%;animation:bubble-up .8s ease-out both;pointer-events:none}
+    .ship-contour{opacity:0}
+    .placed-ship.wrecked .wreck-color{filter:brightness(.48) saturate(.35)}
+    .placed-ship.wrecked .ship-contour{opacity:.3;stroke-width:2.4}
+    .placed-ship.wrecked.chain svg{animation:chain-sink .95s cubic-bezier(.2,.75,.3,1) both}
+    .placed-ship.wrecked.chain .ship-contour{animation:contour-reveal 1s ease-out both}
+    .placed-ship.wrecked.chain .wreck-color{animation:wreck-darken .7s .35s ease-out both}
+    .oil-slick{position:absolute;z-index:0;left:-9px;right:-8px;bottom:-6px;height:26px;border-radius:48%;background:radial-gradient(ellipse,rgba(24,55,59,.48),rgba(22,76,80,.12) 60%,transparent 72%);pointer-events:none}
+    .wreck-crack{fill:none;stroke:#172f38;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+    @keyframes target-in{0%{transform:translate(-50%,-50%) scale(.65);opacity:.3}65%{transform:translate(-50%,-50%) scale(1.12)}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+    @keyframes shell-in{from{transform:translate(105px,-120px) rotate(-34deg);opacity:0}15%{opacity:1}to{transform:translate(0,0) rotate(-34deg);opacity:1}}
+    @keyframes shell-vanish{from{opacity:1}to{opacity:0}}
+    @keyframes blast-out{0%{transform:scale(.25) rotate(-14deg);opacity:0}20%{opacity:1}58%{transform:scale(1.08) rotate(3deg);opacity:1}100%{transform:scale(1.3) rotate(7deg);opacity:0}}
+    @keyframes ring-out{from{transform:scale(.4);opacity:1}to{transform:scale(4.4);opacity:0}}
+    @keyframes spark-out{0%{transform:rotate(var(--angle)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--angle)) translateY(-46px) scale(.35);opacity:0}}
+    @keyframes water-out{0%{transform:translateY(12px) scale(.55);opacity:0}22%{opacity:1}65%{transform:translateY(-5px) scale(1);opacity:1}100%{transform:translateY(5px) scale(1.1);opacity:0}}
+    @keyframes board-impact{0%,100%{transform:translate(0,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(1px,1px)}}
+    @keyframes board-impact-small{0%,100%{transform:translate(0,0)}35%{transform:translate(2px,1px)}70%{transform:translate(-1px,-1px)}}
+    @keyframes contour-reveal{0%{opacity:0;stroke-dasharray:0 800;stroke-width:4}25%{opacity:1}55%{stroke-dasharray:800 0;opacity:1}100%{stroke-dasharray:800 0;opacity:.3;stroke-width:2.4}}
+    @keyframes wreck-darken{0%{filter:brightness(1.65) saturate(.6)}45%{filter:brightness(.9) saturate(.6)}100%{filter:brightness(.48) saturate(.35)}}
+    @keyframes chain-sink{0%{transform:translateY(-2px) rotate(0);opacity:0}12%{opacity:1}26%{transform:translateY(0) rotate(-2deg)}44%{transform:translateY(1px) rotate(2deg)}65%{transform:translateY(2px) rotate(-1deg)}100%{transform:translateY(5px) rotate(0);opacity:.78}}
+    @keyframes bubble-up{0%{transform:translateY(5px) scale(.4);opacity:0}30%{opacity:1}100%{transform:translateY(-27px) scale(1.1);opacity:0}}
+    @keyframes banner-in{0%{opacity:0;transform:translate(-50%,-72%) scale(.82)}16%{opacity:1;transform:translate(-50%,-100%) scale(1.04)}27%,70%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-112%) scale(.98)}}
+    @keyframes mark-pop{0%{transform:scale(.35) rotate(-18deg);opacity:.2}55%{transform:scale(1.25) rotate(5deg)}100%{transform:scale(1) rotate(0);opacity:1}}

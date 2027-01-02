@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>战斗页原型 v2 · 对抗配色与攻击表现</title>
+<link rel="stylesheet" href="ship-art.css">
+<link rel="stylesheet" href="battle-v2.css">
+</head>
+<body>
+<main class="stage" id="stage" data-turn="me" data-palette="rb">
+  <!-- 原型专用切换条，不属于设计 -->
+  <div class="proto-bar" id="proto-bar" aria-label="原型设置">
+    <span>配色</span>
+    <button data-palette="rb" aria-pressed="true">红蓝</button>
+    <button data-palette="nt" aria-pressed="false">夜战</button>
+    <span>尺寸</span>
+    <select id="size-select" aria-label="棋盘尺寸"></select>
+    <span id="size-info"></span>
+  </div>
+  <section class="sea enemy" id="sea-enemy" aria-label="对方海域"></section>
+  <div class="mid">
+    <button class="tab left" id="exit" aria-label="退出对局">退出</button>
+    <div class="center">
+      <div class="fleet foe" id="fleet-enemy" aria-label="对方舰队"></div>
+      <div class="fleet me" id="fleet-own" aria-label="我方舰队"></div>
+    </div>
+    <div class="tab right" id="score" aria-label="命中比分"></div>
+  </div>
+  <section class="sea own" id="sea-own" aria-label="己方海域"></section>
+  <svg class="fx-stage" id="fx-stage" aria-hidden="true"></svg>
+  <div class="sr-only" id="status" role="status" aria-live="polite"></div>
+</main>
+<script src="ship-art.js"></script>
+<script src="battle-v2.js"></script>
+</body>
+</html>

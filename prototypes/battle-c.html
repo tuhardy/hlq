@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>战斗页原型 · 方案 C · 9×7 小棋盘</title>
+<link rel="stylesheet" href="ship-art.css">
+<link rel="stylesheet" href="battle-proto.css">
+</head>
+<body>
+<main class="stage" id="stage" data-turn="me">
+  <div class="proto-tag" id="size-info" aria-hidden="true"></div>
+  <section class="sea enemy" id="sea-enemy" aria-label="对方海域"></section>
+  <div class="mid">
+    <button class="round" id="restart" aria-label="重新开局">重开</button>
+    <div class="center">
+      <div class="fleet" id="fleet-enemy" aria-label="对方舰队"></div>
+      <div class="pill" id="pill" role="status" aria-live="polite"></div>
+      <div class="fleet" id="fleet-own" aria-label="我方舰队"></div>
+    </div>
+    <div class="round" id="score" aria-label="命中比分"></div>
+  </div>
+  <section class="sea own" id="sea-own" aria-label="己方海域"></section>
+</main>
+<script>window.PROTO = { cols: 9, rows: 7, label: '方案 C', allowOverride: true };</script>
+<script src="ship-art.js"></script>
+<script src="battle-proto.js"></script>
+</body>
+</html>
