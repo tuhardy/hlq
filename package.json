@@ -6,7 +6,7 @@
   "description": "晴海舰队 海战棋 —— 纯 TypeScript 规则引擎",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/engine.test.mjs test/ai.test.mjs",
+    "test": "npm run build && node --test test/engine.test.mjs test/ai.test.mjs test/board.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

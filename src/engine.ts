@@ -4,8 +4,45 @@
 // 只负责：坐标系、布船合法性、攻击结算、胜负判定，以及一局对战的会话状态与玩家视角。
 // 界面只通过 PlayerView 读取「当前玩家有权看到」的数据，绝不暴露对方隐藏的舰船坐标。
 
+/** 默认棋盘边长（10×10），不传 board 配置时使用，保持旧行为。 */
 export const BOARD_SIZE = 10;
 export const COORD_LETTERS = 'ABCDEFGHIJ';
+
+/** 棋盘尺寸：列数 × 行数，各自取 MIN_BOARD_SIDE 到 MAX_BOARD_SIDE。 */
+export interface BoardSpec {
+  cols: number;
+  rows: number;
+}
+
+export const MIN_BOARD_SIDE = 7;
+export const MAX_BOARD_SIDE = 10;
+export const DEFAULT_BOARD: Readonly<BoardSpec> = Object.freeze({ cols: BOARD_SIZE, rows: BOARD_SIZE });
+/** 界面快捷尺寸，第一个是新 UI 的默认值。 */
+export const BOARD_PRESETS: readonly Readonly<BoardSpec>[] = Object.freeze([
+  { cols: 9, rows: 7 },
+  { cols: 10, rows: 7 },
+  { cols: 10, rows: 10 },
+  { cols: 8, rows: 8 },
+]);
+
+/** 校验棋盘尺寸；合法返回 null，否则返回原因。 */
+export function checkBoard(board: BoardSpec): string | null {
+  for (const side of [board.cols, board.rows]) {
+    if (!Number.isInteger(side) || side < MIN_BOARD_SIDE || side > MAX_BOARD_SIDE) {
+      return `棋盘行列需为 ${MIN_BOARD_SIDE} 到 ${MAX_BOARD_SIDE} 的整数`;
+    }
+  }
+  return null;
+}
+
+export function inBoard(cell: Cell, board: BoardSpec = DEFAULT_BOARD): boolean {
+  return Number.isInteger(cell.c) && Number.isInteger(cell.r) &&
+    cell.c >= 0 && cell.c < board.cols && cell.r >= 0 && cell.r < board.rows;
+}
+
+function boardOf(config: SessionConfig): BoardSpec {
+  return config.board ?? DEFAULT_BOARD;
+}
 
 export type ShipType = 'carrier' | 'battleship' | 'cruiser' | 'submarine' | 'patrol';
 export type Orientation = 'h' | 'v';
@@ -42,6 +79,8 @@ export const FLEET_TEMPLATE: readonly ShipSpec[] = [
 export interface SessionConfig {
   /** 为 false 时，舰船之间不能相邻（含对角）。默认 true（与当前玩法一致）。 */
   adjacentShipsAllowed?: boolean;
+  /** 棋盘尺寸，默认 10×10。 */
+  board?: BoardSpec;
 }
 
 export interface Stats {
@@ -73,6 +112,8 @@ export interface EnemyShipSummary {
 
 export interface PlayerView {
   player: Player;
+  /** 双方棋盘尺寸相同。 */
+  board: BoardSpec;
   ownFleet: Ship[];
   enemyFleet: EnemyShipSummary[];
   /** 我方发出的攻击及其结果。 */
@@ -147,12 +188,13 @@ export function validatePlacement(
   cells: readonly Cell[],
   config: SessionConfig = {},
 ): PlacementCheck {
+  const board = boardOf(config);
   const occupied = new Set<string>();
   for (const ship of others) {
     for (const cell of ship.cells) occupied.add(coord(cell.c, cell.r));
   }
   for (const cell of cells) {
-    if (cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+    if (!inBoard(cell, board)) {
       return { valid: false, reason: '越界' };
     }
     if (occupied.has(coord(cell.c, cell.r))) {
@@ -175,13 +217,14 @@ export function validatePlacement(
 
 /** 随机生成完整舰队；有界重试，失败时绝不返回残缺舰队。 */
 export function generateRandomFleet(config: SessionConfig = {}, rng: () => number = Math.random): Ship[] {
+  const board = boardOf(config);
   const fleet: Ship[] = [];
   for (const spec of FLEET_TEMPLATE) {
     let placed = false;
     for (let attempt = 0; attempt < 400 && !placed; attempt += 1) {
       const rot: Orientation = rng() < 0.5 ? 'h' : 'v';
-      const c = Math.floor(rng() * BOARD_SIZE);
-      const r = Math.floor(rng() * BOARD_SIZE);
+      const c = Math.floor(rng() * board.cols);
+      const r = Math.floor(rng() * board.rows);
       const cells = cellsFor(spec.len, c, r, rot);
       if (validatePlacement(fleet, cells, config).valid) {
         fleet.push({ ...spec, rot, cells });
@@ -210,7 +253,7 @@ export interface AttackOutcome {
 
 /** 一局对战的状态容器 + 规则入口。 */
 export class GameSession {
-  readonly config: SessionConfig;
+  readonly config: SessionConfig & { board: BoardSpec };
   phase: Phase = 'placement';
   fleets: Record<Player, Ship[] | null> = { 1: null, 2: null };
   attacks: Record<Player, Map<string, AttackResult>> = { 1: new Map(), 2: new Map() };
@@ -226,7 +269,10 @@ export class GameSession {
   version = 0;
 
   constructor(config: SessionConfig = {}) {
-    this.config = { adjacentShipsAllowed: true, ...config };
+    const board = config.board ?? DEFAULT_BOARD;
+    const problem = checkBoard(board);
+    if (problem) throw new RangeError(problem);
+    this.config = { adjacentShipsAllowed: true, ...config, board: { cols: board.cols, rows: board.rows } };
   }
 
   /** 当前玩家有权看到的信息；对手舰船只给「是否击沉」，不给坐标。 */
@@ -237,6 +283,7 @@ export class GameSession {
     const outgoing = this.attacks[player];
     return {
       player,
+      board: { ...this.config.board },
       ownFleet: cloneFleet(own),
       enemyFleet: enemy.map((ship) => {
         const sunk = isShipSunk(ship, outgoing);
@@ -264,7 +311,7 @@ export class GameSession {
     const seen = new Set<string>();
     for (const ship of fleet) {
       for (const cell of ship.cells) {
-        if (cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+        if (!inBoard(cell, this.config.board)) {
           return { ok: false, error: '舰队坐标越界' };
         }
         const key = coord(cell.c, cell.r);
@@ -330,8 +377,7 @@ export class GameSession {
     }
     if (this.phase !== 'battle') return { ok: false, error: '当前不在战斗阶段' };
     if (this.currentPlayer !== player) return { ok: false, error: '还没轮到该玩家' };
-    if (!Number.isInteger(cell.c) || !Number.isInteger(cell.r) ||
-        cell.c < 0 || cell.c >= BOARD_SIZE || cell.r < 0 || cell.r >= BOARD_SIZE) {
+    if (!inBoard(cell, this.config.board)) {
       return { ok: false, error: '坐标越界' };
     }
     const key = coord(cell.c, cell.r);

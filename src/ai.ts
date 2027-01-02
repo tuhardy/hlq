@@ -1,13 +1,14 @@
 // 晴海舰队 · 单人 AI
 // 决策输入只含 AI 自己的公开战报与对手舰队摘要，不接收任何隐藏坐标。
 
-import { BOARD_SIZE, coord, fromCoord } from './engine.js';
+import { coord, fromCoord } from './engine.js';
 import type { AttackResult, Cell, PlayerView } from './engine.js';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export interface AiContext {
-  boardSize: number;
+  cols: number;
+  rows: number;
   /** AI 自己发出的攻击及公开结果。 */
   attacks: ReadonlyMap<string, AttackResult>;
   /** 仅长度与是否击沉，不含坐标。 */
@@ -34,6 +35,8 @@ class HuntTargetAi implements AiPlayer {
   private queued = new Set<string>();
   private attacked = new Set<string>();
   private parity: 0 | 1;
+  /** 最近一次 nextMove 看到的棋盘尺寸；onResult 总在 nextMove 之后调用。 */
+  private board = { cols: 10, rows: 10 };
 
   constructor(private readonly rng: () => number) {
     this.parity = this.randomParity();
@@ -49,6 +52,7 @@ class HuntTargetAi implements AiPlayer {
   }
 
   nextMove(ctx: AiContext): Cell | null {
+    this.board = { cols: ctx.cols, rows: ctx.rows };
     if (this.mode === 'target') {
       while (this.queue.length) {
         const cell = this.queue.pop()!;
@@ -84,7 +88,7 @@ class HuntTargetAi implements AiPlayer {
     const cell = fromCoord(key);
     for (const direction of DIRECTIONS) {
       const next = { c: cell.c + direction.c, r: cell.r + direction.r };
-      if (next.c < 0 || next.c >= BOARD_SIZE || next.r < 0 || next.r >= BOARD_SIZE) continue;
+      if (next.c < 0 || next.c >= this.board.cols || next.r < 0 || next.r >= this.board.rows) continue;
       const nextKey = coord(next.c, next.r);
       if (this.attacked.has(nextKey) || this.queued.has(nextKey)) continue;
       this.queue.push(next);
@@ -98,8 +102,8 @@ class HuntTargetAi implements AiPlayer {
 
   private huntCandidates(ctx: AiContext, parity: 0 | 1): Cell[] {
     const cells: Cell[] = [];
-    for (let r = 0; r < ctx.boardSize; r += 1) {
-      for (let c = 0; c < ctx.boardSize; c += 1) {
+    for (let r = 0; r < ctx.rows; r += 1) {
+      for (let c = 0; c < ctx.cols; c += 1) {
         if ((c + r) % 2 !== parity) continue;
         if (!ctx.attacks.has(coord(c, r))) cells.push({ c, r });
       }
@@ -120,7 +124,8 @@ export function createAi(difficulty: Difficulty, rng: () => number = Math.random
 /** 从公开玩家视角裁剪 AI 上下文；生产路径与测试共用，保证不泄露隐藏坐标。 */
 export function aiContextFromView(view: PlayerView): AiContext {
   return {
-    boardSize: BOARD_SIZE,
+    cols: view.board.cols,
+    rows: view.board.rows,
     attacks: view.attacks,
     enemyShips: view.enemyFleet.map(ship => ({ len: ship.len, sunk: ship.sunk })),
   };

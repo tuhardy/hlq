@@ -1,7 +1,8 @@
 import type { AttackResult, Cell, PlayerView } from './engine.js';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export interface AiContext {
-    boardSize: number;
+    cols: number;
+    rows: number;
     /** AI 自己发出的攻击及公开结果。 */
     attacks: ReadonlyMap<string, AttackResult>;
     /** 仅长度与是否击沉，不含坐标。 */

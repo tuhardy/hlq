@@ -38,7 +38,8 @@ function seeded(seed) {
 
 function context(attacks, fleet = []) {
   return {
-    boardSize: BOARD_SIZE,
+    cols: BOARD_SIZE,
+    rows: BOARD_SIZE,
     attacks,
     enemyShips: fleet.map(ship => ({ len: ship.len, sunk: isShipSunk(ship, attacks) })),
   };
@@ -165,7 +166,7 @@ test('AI 上下文不携带对方舰船坐标', () => {
   assert.equal(session.startBattle(1).ok, true);
   const view = session.viewFor(2);
   const ctx = aiContextFromView(view);
-  assert.deepEqual(Object.keys(ctx).sort(), ['attacks', 'boardSize', 'enemyShips']);
+  assert.deepEqual(Object.keys(ctx).sort(), ['attacks', 'cols', 'enemyShips', 'rows']);
   for (const ship of ctx.enemyShips) {
     assert.deepEqual(Object.keys(ship).sort(), ['len', 'sunk']);
     assert.equal(ship.cells, undefined);

@@ -1,5 +1,19 @@
+/** 默认棋盘边长（10×10），不传 board 配置时使用，保持旧行为。 */
 export declare const BOARD_SIZE = 10;
 export declare const COORD_LETTERS = "ABCDEFGHIJ";
+/** 棋盘尺寸：列数 × 行数，各自取 MIN_BOARD_SIDE 到 MAX_BOARD_SIDE。 */
+export interface BoardSpec {
+    cols: number;
+    rows: number;
+}
+export declare const MIN_BOARD_SIDE = 7;
+export declare const MAX_BOARD_SIDE = 10;
+export declare const DEFAULT_BOARD: Readonly<BoardSpec>;
+/** 界面快捷尺寸，第一个是新 UI 的默认值。 */
+export declare const BOARD_PRESETS: readonly Readonly<BoardSpec>[];
+/** 校验棋盘尺寸；合法返回 null，否则返回原因。 */
+export declare function checkBoard(board: BoardSpec): string | null;
+export declare function inBoard(cell: Cell, board?: BoardSpec): boolean;
 export type ShipType = 'carrier' | 'battleship' | 'cruiser' | 'submarine' | 'patrol';
 export type Orientation = 'h' | 'v';
 export type Player = 1 | 2;
@@ -24,6 +38,8 @@ export declare const FLEET_TEMPLATE: readonly ShipSpec[];
 export interface SessionConfig {
     /** 为 false 时，舰船之间不能相邻（含对角）。默认 true（与当前玩法一致）。 */
     adjacentShipsAllowed?: boolean;
+    /** 棋盘尺寸，默认 10×10。 */
+    board?: BoardSpec;
 }
 export interface Stats {
     attacks: number;
@@ -51,6 +67,8 @@ export interface EnemyShipSummary {
 }
 export interface PlayerView {
     player: Player;
+    /** 双方棋盘尺寸相同。 */
+    board: BoardSpec;
     ownFleet: Ship[];
     enemyFleet: EnemyShipSummary[];
     /** 我方发出的攻击及其结果。 */
@@ -98,7 +116,9 @@ export interface AttackOutcome {
 }
 /** 一局对战的状态容器 + 规则入口。 */
 export declare class GameSession {
-    readonly config: SessionConfig;
+    readonly config: SessionConfig & {
+        board: BoardSpec;
+    };
     phase: Phase;
     fleets: Record<Player, Ship[] | null>;
     attacks: Record<Player, Map<string, AttackResult>>;

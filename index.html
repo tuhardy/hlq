@@ -12,7 +12,7 @@
       --ink:#153f59;--ink-soft:#35677a;--sky:#bceef0;--water:#45c6c5;--water-deep:#169da9;
       --foam:#efffff;--paper:#fffdf2;--gold:#ffc94f;--gold-light:#ffe58a;--gold-dark:#b96b22;
       --wood:#d99748;--wood-light:#f2bd68;--wood-dark:#8b552d;--coral:#f26f5e;--navy:#24556e;
-      --shadow:0 14px 28px rgba(20,77,91,.18);--cell:min(30px,calc((100vw - 86px)/10),calc((100svh - 410px)/12));
+      --shadow:0 14px 28px rgba(20,77,91,.18);--cols:10;--rows:10;--cell:min(30px,calc((100vw - 86px)/var(--cols)),calc((100svh - 410px)/(var(--rows) + 2)));
     }
     *{box-sizing:border-box}
     html{background:#d8eeeb;color:var(--ink);font-family:Nunito,NotoSea,"Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -78,15 +78,28 @@
     .home-actions .quiet-button{color:#173f52;text-decoration:none;margin-top:7px;min-height:40px;padding:7px 14px;border:1px solid rgba(255,244,205,.65);border-radius:12px;background:rgba(255,232,177,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 7px rgba(91,54,28,.12)}
     .home-actions .solo-button{width:100%;margin-top:9px;min-height:46px;background:linear-gradient(180deg,#f4fff4,#d9f2dc);border:2px solid rgba(255,255,255,.8);border-radius:16px;font-size:14px;box-shadow:inset 0 2px 0 #fff,0 5px 12px rgba(20,77,91,.18)}
     .home-actions .solo-button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2}
+    .size-picker{margin:0 0 9px;padding:7px 8px 6px;border:1px solid rgba(255,244,205,.7);border-radius:16px;background:rgba(255,246,214,.88);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 10px rgba(20,77,91,.14)}
+    .size-row{display:flex;gap:5px}
+    .size-chip{flex:1;min-height:36px;padding:0 2px;border-radius:11px;border:1px solid rgba(31,92,101,.18);background:linear-gradient(180deg,#fbfff5,#e6f4e9);box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(26,74,81,.1);font-size:14px;font-weight:900;color:#173f52}
+    .size-chip[aria-pressed="true"]{background:linear-gradient(180deg,#fff0a4,#ffd45c);border-color:#d79a35;box-shadow:inset 0 1px 0 #fff8d2,0 2px 5px rgba(150,96,20,.25)}
+    .size-custom{display:flex;justify-content:center;gap:14px;margin-top:6px}
+    .size-custom[hidden]{display:none}
+    .stepper{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#173f52}
+    .stepper button{width:32px;height:32px;border-radius:10px;border:1px solid rgba(31,92,101,.18);background:#fbfff5;font-size:18px;font-weight:900;line-height:1;color:#173f52}
+    .stepper button:disabled{opacity:.35}
+    .stepper output{min-width:20px;text-align:center;font-size:16px;font-weight:900}
+    .size-hint{margin:4px 0 0;font-size:12px;font-weight:800;color:#4a5d5e}
+    html.tiny .size-picker{padding:5px 6px 4px;margin-bottom:6px}
+    html.tiny .size-chip{min-height:32px}
     .prototype-note{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;color:#3b3025;margin-top:3px;padding:1px 6px;border-radius:5px;background:rgba(255,228,166,.82)}
     .floating-buoy{position:absolute;right:29px;top:322px;width:44px;height:44px;transform:rotate(12deg);filter:drop-shadow(0 7px 5px rgba(20,88,99,.18))}
 
     /* Board and dock are physical objects with a consistent upper-left light. */
-    .board-frame{position:relative;width:calc(var(--cell) * 10 + 48px);height:calc(var(--cell) * 10 + 48px);margin:0 auto;border:1px solid rgba(255,225,150,.55);border-radius:23px;background:linear-gradient(145deg,#ffd184 0,#dfa052 48%,#b8723c 100%);box-shadow:inset 0 3px 0 rgba(255,244,190,.8),inset 0 -4px 0 rgba(111,61,28,.2),0 13px 24px rgba(18,70,89,.23);padding:7px;flex:none}
+    .board-frame{position:relative;width:calc(var(--cell) * var(--cols) + 48px);height:calc(var(--cell) * var(--rows) + 48px);margin:0 auto;border:1px solid rgba(255,225,150,.55);border-radius:23px;background:linear-gradient(145deg,#ffd184 0,#dfa052 48%,#b8723c 100%);box-shadow:inset 0 3px 0 rgba(255,244,190,.8),inset 0 -4px 0 rgba(111,61,28,.2),0 13px 24px rgba(18,70,89,.23);padding:7px;flex:none}
     .board-frame:before{content:"";position:absolute;inset:4px;border:1px dashed rgba(111,64,31,.25);border-radius:18px;pointer-events:none}
     .board-inner{position:absolute;inset:7px;border-radius:17px;background:radial-gradient(circle at 38% 20%,#5bcac5 0,#35b5ba 52%,#279fa9 100%);box-shadow:inset 0 4px 9px rgba(11,74,96,.28),inset 0 -2px 0 rgba(213,255,230,.16),0 1px 0 #ffdc8e;overflow:hidden}
-    .board-grid,.ship-layer{position:absolute;left:31px;top:31px;width:calc(var(--cell) * 10);height:calc(var(--cell) * 10)}
-    .board-grid{display:grid;grid-template-columns:repeat(10,var(--cell));grid-template-rows:repeat(10,var(--cell));border-left:1px solid rgba(15,93,110,.3);border-top:1px solid rgba(15,93,110,.3);background:linear-gradient(145deg,rgba(255,255,255,.1),transparent 55%)}
+    .board-grid,.ship-layer{position:absolute;left:31px;top:31px;width:calc(var(--cell) * var(--cols));height:calc(var(--cell) * var(--rows))}
+    .board-grid{display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));border-left:1px solid rgba(15,93,110,.3);border-top:1px solid rgba(15,93,110,.3);background:linear-gradient(145deg,rgba(255,255,255,.1),transparent 55%)}
     .cell{position:relative;width:var(--cell);height:var(--cell);min-width:0;padding:0;border-radius:3px;background:linear-gradient(180deg,rgba(158,241,222,.12),rgba(22,143,158,.04));border-right:1px solid rgba(15,93,110,.3);border-bottom:1px solid rgba(15,93,110,.3);box-shadow:inset 0 1px 0 rgba(229,255,239,.08);display:grid;place-items:center;overflow:visible}
     .cell:nth-child(odd){background:linear-gradient(180deg,rgba(225,255,237,.075),rgba(22,143,158,.025))}
     .cell:hover{background:rgba(255,246,176,.18)}
@@ -95,8 +108,8 @@
     .cell.preview-invalid{background:rgba(31,82,99,.38);box-shadow:inset 0 0 0 1px rgba(20,62,78,.45)}
     .cell.attacked{cursor:default}
     .coord-x,.coord-y{position:absolute;display:grid;color:#164d63;font-size:11px;font-weight:900;z-index:2;text-shadow:0 1px 0 rgba(255,255,255,.3)}
-    .coord-x{left:31px;top:8px;width:calc(var(--cell) * 10);height:22px;grid-template-columns:repeat(10,var(--cell));align-items:center;text-align:center}
-    .coord-y{left:7px;top:31px;width:22px;height:calc(var(--cell) * 10);grid-template-rows:repeat(10,var(--cell));align-items:center;text-align:center}
+    .coord-x{left:31px;top:8px;width:calc(var(--cell) * var(--cols));height:22px;grid-template-columns:repeat(var(--cols),var(--cell));align-items:center;text-align:center}
+    .coord-y{left:7px;top:31px;width:22px;height:calc(var(--cell) * var(--rows));grid-template-rows:repeat(var(--rows),var(--cell));align-items:center;text-align:center}
     .ship-layer{pointer-events:none;z-index:4;overflow:visible}
     .placed-ship{position:absolute;filter:drop-shadow(0 3px 2px rgba(10,74,88,.24));transform-origin:0 0}
     .placed-ship.interactive{pointer-events:auto;cursor:grab;touch-action:none}
@@ -104,7 +117,7 @@
     .placed-ship.interactive:focus-visible{outline:3px solid #fff4b0;outline-offset:2px;border-radius:8px}
     .placed-ship.preview{opacity:.85;filter:drop-shadow(0 0 3px #fff0a0)}
     .placed-ship svg{position:relative;width:100%;height:100%;overflow:visible}
-    .placement-message{height:44px;margin:5px auto 0;width:calc(var(--cell) * 10 + 36px);display:flex;align-items:center;gap:8px}
+    .placement-message{height:44px;margin:5px auto 0;width:calc(var(--cell) * var(--cols) + 36px);display:flex;align-items:center;gap:8px}
     .placement-copy{font-size:12px;line-height:1.35;font-weight:800;flex:1;color:#174b5e;padding-left:3px}
     .confirm-place{min-width:126px;min-height:44px;padding:7px 12px;border-radius:14px;background:#fff7ce;border:1px solid #dfb75b;box-shadow:inset 0 2px 0 #fff,0 4px 8px rgba(66,80,47,.1);font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px}
     .confirm-place svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.3}
@@ -131,7 +144,7 @@
     .turn-copy strong{display:block;font-family:NotoSea,sans-serif;font-size:20px;line-height:1.25}
     .turn-copy span{font-size:12px;font-weight:800;color:#1c4f60}
     .turn-count{font-size:12px;font-weight:900;background:rgba(245,255,237,.75);border:1px solid rgba(255,255,255,.7);padding:7px 10px;border-radius:12px}
-    .sea-tabs{height:48px;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:0 auto 9px;width:calc(var(--cell) * 10 + 40px);border:1px solid rgba(255,255,255,.25);border-radius:16px;background:linear-gradient(180deg,#176c7b,#218793);box-shadow:inset 0 3px 6px rgba(13,62,83,.28),0 3px 8px rgba(17,77,88,.12)}
+    .sea-tabs{height:48px;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:0 auto 9px;width:calc(var(--cell) * var(--cols) + 40px);border:1px solid rgba(255,255,255,.25);border-radius:16px;background:linear-gradient(180deg,#176c7b,#218793);box-shadow:inset 0 3px 6px rgba(13,62,83,.28),0 3px 8px rgba(17,77,88,.12)}
     .sea-tab{min-height:40px;border:1px solid transparent;border-radius:11px;background:transparent;color:#e6ffff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s,background .15s}
     .sea-tab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
     .sea-tab.active{background:linear-gradient(180deg,#fffef3,#f4f6df);border-color:#fff;color:#194e63;box-shadow:inset 0 2px 0 #fff,inset 0 -2px 0 rgba(36,91,93,.08),0 4px 9px rgba(15,62,83,.22)}
@@ -172,7 +185,7 @@
     .oil-slick{position:absolute;z-index:0;left:-9px;right:-8px;bottom:-6px;height:26px;border-radius:48%;background:radial-gradient(ellipse,rgba(24,55,59,.48),rgba(22,76,80,.12) 60%,transparent 72%);pointer-events:none}
     .wreck-crack{fill:none;stroke:#172f38;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
     .placed-ship.wrecked.pre-reveal{opacity:0}
-    .battle-fleet{margin:3px auto 9px;width:calc(var(--cell) * 10 + 36px)}
+    .battle-fleet{margin:3px auto 9px;width:calc(var(--cell) * var(--cols) + 36px)}
     .fleet-status-title{display:flex;align-items:center;justify-content:space-between;margin:0 3px 5px;font-size:11px;font-weight:900;color:#194f61}
     .fleet-status-title span:last-child{font-size:10px;color:#154653}
     .fleet-status-list{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(15,104,113,.14);box-shadow:inset 0 2px 4px rgba(16,75,89,.12)}
@@ -312,12 +325,12 @@
     @media (max-width:519.98px){
       .placement-screen.active,.battle-screen.active{display:flex;flex-direction:column}
       .board-wrap{position:relative;flex:1 1 0;min-height:96px;display:grid;place-items:center}
-      .board-wrap .board-frame{width:100%;height:auto;aspect-ratio:1/1;margin:0}
+      .board-wrap .board-frame{width:100%;height:auto;aspect-ratio:var(--cols)/var(--rows);margin:0}
       .board-grid,.ship-layer{width:auto;height:auto;right:3px;bottom:3px}
-      .board-grid{grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr)}
+      .board-grid{grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr)}
       .cell{width:auto;height:auto}
-      .coord-x{width:auto;right:3px;grid-template-columns:repeat(10,1fr)}
-      .coord-y{height:auto;bottom:3px;grid-template-rows:repeat(10,1fr)}
+      .coord-x{width:auto;right:3px;grid-template-columns:repeat(var(--cols),1fr)}
+      .coord-y{height:auto;bottom:3px;grid-template-rows:repeat(var(--rows),1fr)}
       .sea-tabs,.battle-fleet,.placement-message{width:100%}
       .attack-mark{width:88%;height:88%}
       .target-ring{width:150%;height:150%}
@@ -409,7 +422,7 @@
         <svg class="floating-buoy" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="19" fill="#fff4d0"/><circle cx="25" cy="25" r="14" fill="none" stroke="#f2ba45" stroke-width="8" stroke-dasharray="10 5"/><circle cx="25" cy="25" r="9" fill="#39b7ba"/><path d="M8 15 16 20m18 10 8 5M34 9l-4 10M15 31l-5 9" stroke="#fff8e2" stroke-width="3"/></svg>
       </div>
       <div class="home-pier"></div>
-      <div class="home-actions"><button class="primary-button" id="start-button"><svg><use href="#i-flag"/></svg>开始双人游戏</button><button class="secondary-button solo-button" id="solo-button"><svg><use href="#i-captain"/></svg>单人挑战 · 普通 AI</button><button class="quiet-button" id="demo-button">先看看实战演示</button><div class="prototype-note">高保真交互原型</div></div>
+      <div class="home-actions"><div class="size-picker" role="group" aria-label="棋盘尺寸（列×行）"><div class="size-row" id="size-row"><button class="size-chip" data-size="9x7">9×7</button><button class="size-chip" data-size="10x7">10×7</button><button class="size-chip" data-size="10x10">10×10</button><button class="size-chip" data-size="8x8">8×8</button><button class="size-chip" data-size="custom">自定义</button></div><div class="size-custom" id="size-custom" hidden><div class="stepper" data-axis="cols">列<button type="button" data-step="-1" aria-label="列数减一">−</button><output aria-live="polite">9</output><button type="button" data-step="1" aria-label="列数加一">+</button></div><div class="stepper" data-axis="rows">行<button type="button" data-step="-1" aria-label="行数减一">−</button><output aria-live="polite">7</output><button type="button" data-step="1" aria-label="行数加一">+</button></div></div><p class="size-hint" id="size-hint" aria-live="polite"></p></div><button class="primary-button" id="start-button"><svg><use href="#i-flag"/></svg>开始双人游戏</button><button class="secondary-button solo-button" id="solo-button"><svg><use href="#i-captain"/></svg>单人挑战 · 普通 AI</button><button class="quiet-button" id="demo-button">先看看实战演示</button><div class="prototype-note">高保真交互原型</div></div>
     </section>
 
     <section class="screen placement-screen" id="placement" data-screen="placement" aria-label="布船">
@@ -450,7 +463,7 @@
   </div>
 
   <script type="module">
-    import { COORD_LETTERS, FLEET_TEMPLATE, GameSession, cellsFor, coord, fleetFromLayout, generateRandomFleet, isShipSunk, statsFrom, validatePlacement } from './dist/engine.js';
+    import { BOARD_PRESETS, COORD_LETTERS, FLEET_TEMPLATE, GameSession, MAX_BOARD_SIDE, MIN_BOARD_SIDE, checkBoard, cellsFor, coord, fleetFromLayout, generateRandomFleet, isShipSunk, statsFrom, validatePlacement } from './dist/engine.js';
     import { aiContextFromView, createAi } from './dist/ai.js';
     (() => {
       'use strict';
@@ -468,6 +481,21 @@
       let ai = null;
       let aiThinking = false;
       const gameTimers = new Set();
+      /* 棋盘尺寸：首页选择，存到 localStorage；对局内一律以 session.config.board 为准。 */
+      const BOARD_KEY = 'hlq-board';
+      /* AI 击沉一整支舰队的平均炮数（普通难度，每种尺寸模拟 400 局）。 */
+      const AVG_SHOTS = { '7x7': 36, '7x8': 40, '7x9': 43, '7x10': 45, '8x7': 39, '8x8': 42, '8x9': 46, '8x10': 50, '9x7': 42, '9x8': 47, '9x9': 50, '9x10': 53, '10x7': 46, '10x8': 50, '10x9': 54, '10x10': 58 };
+      let chosenBoard = loadBoard();
+      let customOpen = false;
+      function loadBoard() {
+        try {
+   const saved = JSON.parse(localStorage.getItem(BOARD_KEY) || 'null');
+          if (saved && !checkBoard(saved)) return { cols: saved.cols, rows: saved.rows };
+        } catch (_) { /* 读不到就用默认 */ }
+ return { ...BOARD_PRESETS[0] };
+      }
+      function saveBoard() { try { localStorage.setItem(BOARD_KEY, JSON.stringify(chosenBoard)); } catch (_) { /* 隐私模式下忽略 */ } }
+      const boardDims = () => session?.config.board ?? { cols: 10, rows: 10 };
       let placementPlayer = 1;
       let battlePlayer = 1;
       let lastFocus;
@@ -590,10 +618,10 @@
       }
       function gridMetrics(screen) {
         const grid = $(`#${screen}-grid`);
-        return { size: grid.clientWidth / 10 };
+        return { size: grid.clientWidth / boardDims().cols };
       }
       function addShipElement(layer, ship, c, r, rot, preview = false, shipIndex = null, wrecked = false) {
-        const size = layer.clientWidth / 10;
+        const size = layer.clientWidth / boardDims().cols;
         const el = document.createElement('div');
         el.className = `placed-ship${preview ? ' preview' : ''}${shipIndex === null ? '' : ' interactive'}${wrecked ? ' wrecked' : ''}`;
         el.dataset.type = ship.type;
@@ -629,7 +657,7 @@
         let offsetX = ship.rot === 'h' ? ship.len / 2 : .5;
         let offsetY = ship.rot === 'v' ? ship.len / 2 : .5;
         if (source === 'board') {
-          const size = $('#placement-grid').clientWidth / 10;
+          const size = $('#placement-grid').clientWidth / boardDims().cols;
           const rect = sourceElement.getBoundingClientRect();
           offsetX = (event.clientX - rect.left) / size;
           offsetY = (event.clientY - rect.top) / size;
@@ -667,7 +695,7 @@
           playTone();
         }
         const gridRect = $('#placement-grid').getBoundingClientRect();
-        const size = gridRect.width / 10;
+        const size = gridRect.width / boardDims().cols;
         const visualLeft = event.clientX - drag.offsetX * size;
         const visualTop = event.clientY - drag.offsetY * size;
         const c = Math.round((visualLeft - gridRect.left) / size);
@@ -730,7 +758,7 @@
         });
         if (pending) {
           pending.cells.forEach(cell => {
-            if (cell.c >= 0 && cell.c < 10 && cell.r >= 0 && cell.r < 10) $(`.cell[data-r="${cell.r}"][data-c="${cell.c}"]`, $('#placement-grid'))?.classList.add(pending.valid ? 'preview-valid' : 'preview-invalid');
+            if (cell.c >= 0 && cell.c < boardDims().cols && cell.r >= 0 && cell.r < boardDims().rows) $(`.cell[data-r="${cell.r}"][data-c="${cell.c}"]`, $('#placement-grid'))?.classList.add(pending.valid ? 'preview-valid' : 'preview-invalid');
           });
           if (pending.valid) addShipElement(layer, current, pending.c, pending.r, current.rot, true);
         }
@@ -769,13 +797,13 @@
       }
       function startGame() {
         cancelGameTimers();
-        session = new GameSession(); demoMode = false; soloMode = false; ai = null;
+        session = new GameSession({ board: { ...chosenBoard } }); applyBoard(); demoMode = false; soloMode = false; ai = null;
         placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
         resetPlacement(); playTone(); go('placement');
       }
       function startSolo() {
         cancelGameTimers();
-        session = new GameSession(); demoMode = false; soloMode = true; ai = createAi('normal');
+        session = new GameSession({ board: { ...chosenBoard } }); applyBoard(); demoMode = false; soloMode = true; ai = createAi('normal');
         placementPlayer = 1; battlePlayer = 1; handoffLocked = false;
         try {
           const placed = session.placeFleet(2, generateRandomFleet(session.config));
@@ -788,7 +816,8 @@
       }
       function startDemo() {
         cancelGameTimers();
-        session = new GameSession();
+        session = new GameSession(); /* 演示战报按 10×10 写死 */
+        applyBoard();
         soloMode = false; ai = null;
         session.placeFleet(1, fleetFromLayout([{ c: 1, r: 1, rot: 'h' }, { c: 8, r: 2, rot: 'v' }, { c: 2, r: 6, rot: 'h' }, { c: 5, r: 5, rot: 'v' }, { c: 1, r: 9, rot: 'h' }]));
         session.placeFleet(2, fleetFromLayout([{ c: 7, r: 0, rot: 'v' }, { c: 0, r: 2, rot: 'v' }, { c: 2, r: 7, rot: 'h' }, { c: 1, r: 6, rot: 'h' }, { c: 5, r: 4, rot: 'v' }]));
@@ -874,7 +903,7 @@
       }
       /* Battle effects: coordinates are in board-inner space (grid border pushes cells to x/y = 32). */
       let fxToken = 0;
-      function battleCellSize() { const grid = $('#battle-grid'); return grid ? grid.clientWidth / 10 : 30; }
+      function battleCellSize() { const grid = $('#battle-grid'); return grid ? grid.clientWidth / boardDims().cols : 30; }
       function fxCenter(c, r) { const s = battleCellSize(); return { x: 32 + (c + .5) * s, y: 32 + (r + .5) * s }; }
       function makeFx(c, r, html) {
         const layer = $('#battle-fx'); if (!layer) return;
@@ -943,9 +972,11 @@
         const wrap = screen.querySelector('.board-wrap');
         const frame = wrap ? wrap.querySelector('.board-frame') : null;
         if (!wrap || !frame || window.innerWidth >= 520) return;
-        const size = Math.max(96, Math.min(348, wrap.clientWidth, wrap.clientHeight));
-        frame.style.width = size + 'px';
-        frame.style.height = size + 'px';
+        /* 按列数×行数撑满剩余空间；格子不超过 30px（与桌面一致），边框和坐标共占 48px。 */
+ const { cols, rows } = boardDims();
+        const cell = Math.max(5, Math.min(30, (wrap.clientWidth - 48) / cols, (wrap.clientHeight - 48) / rows));
+        frame.style.width = (cell * cols + 48) + 'px';
+        frame.style.height = (cell * rows + 48) + 'px';
       }
       function renderBattle() {
         if (!battle || !session || !session.fleets[battlePlayer]) return;
@@ -1119,19 +1150,31 @@
         scheduleGame(() => { if (battle?.last === key) battle.last = null; if (fxToken === token) clearBattleFx(); }, 1500);
       }
 
+      let builtBoard = '';
+      /* 按当前对局尺寸重建格子和坐标；尺寸没变就不动 DOM。 */
+      function applyBoard() {
+        const { cols, rows } = boardDims();
+        const root = document.documentElement;
+ root.style.setProperty('--cols', cols); root.style.setProperty('--rows', rows);
+        if (builtBoard === `${cols}x${rows}`) return;
+        builtBoard = `${cols}x${rows}`;
+        ['#placement-grid', '#battle-grid'].forEach(id => {
+          $(id).innerHTML = Array.from({ length: cols * rows }, (_, i) => {
+            const r = Math.floor(i / cols), c = i % cols;
+     return `<button class="cell" data-r="${r}" data-c="${c}" aria-label="${coord(c, r)}"></button>`;
+          }).join('');
+ });
+        $$('.coord-x').forEach(el => el.innerHTML = letters.slice(0, cols).split('').map(letter => `<span>${letter}</span>`).join(''));
+        $$('.coord-y').forEach(el => el.innerHTML = Array.from({ length: rows }, (_, i) => `<span>${i + 1}</span>`).join(''));
+      }
       function buildGrid(id, clickHandler) {
         const grid = $(id);
-        grid.innerHTML = Array.from({ length: 100 }, (_, i) => {
-          const r = Math.floor(i / 10), c = i % 10;
-          return `<button class="cell" data-r="${r}" data-c="${c}" aria-label="${coord(c, r)}"></button>`;
-        }).join('');
         grid.addEventListener('click', event => {
           const cell = event.target.closest('.cell'); if (!cell) return;
           clickHandler(Number(cell.dataset.c), Number(cell.dataset.r));
         });
       }
-      $$('.coord-x').forEach(el => el.innerHTML = letters.split('').map(letter => `<span>${letter}</span>`).join(''));
-      $$('.coord-y').forEach(el => el.innerHTML = Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join(''));
+      applyBoard();
       buildGrid('#placement-grid', selectPending);
       buildGrid('#battle-grid', (c, r) => {
         if (!session || battle.view !== 'enemy') { toast('己方海域用于查看舰队状态'); return; }
@@ -1222,6 +1265,37 @@
       $('#handoff-confirm').addEventListener('click', confirmHandoff);
       $('#rematch-button').addEventListener('click', () => { if (soloMode) startSolo(); else startGame(); });
 
+      function renderSizePicker() {
+        const key = `${chosenBoard.cols}x${chosenBoard.rows}`;
+        const preset = BOARD_PRESETS.some(b => `${b.cols}x${b.rows}` === key);
+ const open = customOpen || !preset;
+        $$('#size-row .size-chip').forEach(chip => chip.setAttribute('aria-pressed', chip.dataset.size === 'custom' ? String(open) : String(!open && chip.dataset.size === key)));
+ $('#size-custom').hidden = !open;
+        $$('#size-custom .stepper').forEach(stepper => {
+          const value = chosenBoard[stepper.dataset.axis];
+   $('output', stepper).textContent = value;
+   $('[data-step="-1"]', stepper).disabled = value <= MIN_BOARD_SIDE;
+   $('[data-step="1"]', stepper).disabled = value >= MAX_BOARD_SIDE;
+        });
+        $('#size-hint').textContent = `${chosenBoard.cols} 列 × ${chosenBoard.rows} 行 · 约 ${AVG_SHOTS[key]} 炮击沉一支舰队`;
+      }
+      $('#size-row').addEventListener('click', event => {
+        const chip = event.target.closest('.size-chip'); if (!chip) return;
+        if (chip.dataset.size === 'custom') customOpen = true;
+ else {
+          const [cols, rows] = chip.dataset.size.split('x').map(Number);
+   chosenBoard = { cols, rows }; customOpen = false; saveBoard();
+        }
+ playTone(); renderSizePicker();
+      });
+      $('#size-custom').addEventListener('click', event => {
+        const button = event.target.closest('[data-step]'); if (!button) return;
+ const axis = button.closest('.stepper').dataset.axis;
+ const next = chosenBoard[axis] + Number(button.dataset.step);
+ if (next < MIN_BOARD_SIDE || next > MAX_BOARD_SIDE) return;
+ chosenBoard = { ...chosenBoard, [axis]: next }; saveBoard(); playTone(); renderSizePicker();
+      });
+      renderSizePicker();
       function syncSound() {
         $$('.sound-toggle').forEach(button => { button.setAttribute('aria-label', soundOn ? '关闭音效' : '打开音效'); button.innerHTML = icon(soundOn ? 'i-sound' : 'i-mute'); });
       }
